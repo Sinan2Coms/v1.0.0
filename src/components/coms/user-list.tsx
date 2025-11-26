@@ -172,7 +172,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
               <SidebarMenuItem key={user.id}>
                 <SidebarMenuButton
                   onClick={() => onSelectChat(user)}
-                  isActive-={selectedChat?.id === user.id}
+                  isActive={selectedChat?.id === user.id}
                 >
                   <div className="relative">
                     <Avatar className="h-6 w-6">
