@@ -9,13 +9,13 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-  SidebarFooter,
   SidebarTrigger,
   SidebarMenuAction,
+  SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe } from 'lucide-react';
 import { currentUser } from '@/lib/data';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -27,6 +27,8 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
 import { Input } from '../ui/input';
 
@@ -54,12 +56,46 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
+const translations = {
+  en: {
+    channels: 'Channels',
+    friends: 'Friends',
+    otherUsers: 'Other Users',
+    search: 'Search',
+    block: 'Block',
+    unblock: 'Unblock',
+    removeFriend: 'Remove Friend',
+    addFriend: 'Add Friend',
+    myAccount: 'My Account',
+    editProfile: 'Edit Profile',
+    settings: 'Settings',
+    logOut: 'Log Out',
+  },
+  tr: {
+    channels: 'Kanallar',
+    friends: 'Arkadaşlar',
+    otherUsers: 'Diğer Kullanıcılar',
+    search: 'Ara',
+    block: 'Engelle',
+    unblock: 'Engeli Kaldır',
+    removeFriend: 'Arkadaşı Sil',
+    addFriend: 'Arkadaş Ekle',
+    myAccount: 'Hesabım',
+    editProfile: 'Profili Düzenle',
+    settings: 'Ayarlar',
+    logOut: 'Oturumu Kapat',
+  },
+};
+
 export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
+  const [language, setLanguage] = useState('en');
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
   
+  const t = translations[language as keyof typeof translations];
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -70,6 +106,19 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
       <SidebarHeader className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
             <h1 className="text-xl font-bold font-headline">COMS</h1>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-7 w-7">
+                  <Globe className="h-5 w-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuRadioGroup value={language} onValueChange={setLanguage}>
+                  <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="tr">Türkçe</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
         </div>
         <div className="md:hidden">
             <SidebarTrigger />
@@ -78,12 +127,12 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
       <div className="p-2">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search" className="pl-9 bg-background" />
+          <Input placeholder={t.search} className="pl-9 bg-background" />
         </div>
       </div>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Channels</SidebarGroupLabel>
+          <SidebarGroupLabel>{t.channels}</SidebarGroupLabel>
           <SidebarMenu>
             {channels.map(channel => (
               <SidebarMenuItem key={channel.id}>
@@ -100,7 +149,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Friends</SidebarGroupLabel>
+          <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
           <SidebarMenu>
             {friendUsers.map(user => (
               <SidebarMenuItem key={user.id}>
@@ -126,11 +175,11 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
                   <DropdownMenuContent>
                     <DropdownMenuItem onSelect={() => onBlockUser(user)}>
                       <ShieldX className="mr-2 h-4 w-4" />
-                      <span>{blockedUsers.includes(user.id) ? 'Unblock' : 'Block'}</span>
+                      <span>{blockedUsers.includes(user.id) ? t.unblock : t.block}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem className="text-destructive">
                       <UserMinus className="mr-2 h-4 w-4" />
-                      <span>Remove Friend</span>
+                      <span>{t.removeFriend}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -140,7 +189,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
         </SidebarGroup>
         
         <SidebarGroup>
-          <SidebarGroupLabel>Other Users</SidebarGroupLabel>
+          <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
           <SidebarMenu>
             {otherUsers.map(user => (
               <SidebarMenuItem key={user.id}>
@@ -166,11 +215,11 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
                   <DropdownMenuContent>
                     <DropdownMenuItem>
                         <UserPlus className="mr-2 h-4 w-4" />
-                        <span>Add Friend</span>
+                        <span>{t.addFriend}</span>
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={() => onBlockUser(user)}>
                       <ShieldX className="mr-2 h-4 w-4" />
-                      <span>{blockedUsers.includes(user.id) ? 'Unblock' : 'Block'}</span>
+                      <span>{blockedUsers.includes(user.id) ? t.unblock : t.block}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -210,12 +259,12 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-56 mb-2">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t.myAccount}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem>Edit Profile</DropdownMenuItem>
-                    <DropdownMenuItem>Settings</DropdownMenuItem>
+                    <DropdownMenuItem>{t.editProfile}</DropdownMenuItem>
+                    <DropdownMenuItem>{t.settings}</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive">Log Out</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive">{t.logOut}</DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>
