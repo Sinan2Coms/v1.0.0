@@ -24,7 +24,7 @@ export const translations = {
       leaveCall: 'Leave Call',
       reactionLimitTitle: 'Reaction Limit Reached',
       reactionLimitDesc: 'You can only add up to 9 unique reactions per message.',
-      voiceAndVideo: 'Voice & Video',
+      voiceAndVideo: 'Input/Output',
       inputDevice: 'Input Device',
       outputDevice: 'Output Device',
       inputVolume: 'Input Volume',
@@ -56,7 +56,7 @@ export const translations = {
       leaveCall: 'Aramadan Ayrıl',
       reactionLimitTitle: 'Tepki Sınırına Ulaşıldı',
       reactionLimitDesc: 'Mesaj başına en fazla 9 farklı tepki ekleyebilirsiniz.',
-      voiceAndVideo: 'Ses ve Görüntü',
+      voiceAndVideo: 'Giriş/Çıkış',
       inputDevice: 'Giriş Cihazı',
       outputDevice: 'Çıkış Cihazı',
       inputVolume: 'Giriş Sesi',
@@ -64,4 +64,3 @@ export const translations = {
       noDevice: 'Cihaz yok',
     },
   };
-  

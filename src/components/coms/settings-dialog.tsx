@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { translations } from '@/lib/translations';
+import { Mic, Volume2 } from 'lucide-react';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -67,7 +68,10 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
                            )) : <SelectItem value="no-device" disabled>{t.noDevice}</SelectItem>}
                         </SelectContent>
                     </Select>
-                    <Slider value={[inputVolume]} onValueChange={(v) => setInputVolume(v[0])} max={100} step={1} />
+                    <div className="flex items-center gap-2">
+                      <Mic className="h-5 w-5 text-muted-foreground" />
+                      <Slider value={[inputVolume]} onValueChange={(v) => setInputVolume(v[0])} max={100} step={1} />
+                    </div>
                 </div>
                  <div className="grid gap-2">
                     <Label htmlFor="output-device">{t.outputDevice}</Label>
@@ -81,7 +85,10 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
                            )) : <SelectItem value="no-device" disabled>{t.noDevice}</SelectItem>}
                         </SelectContent>
                     </Select>
-                     <Slider value={[outputVolume]} onValueChange={(v) => setOutputVolume(v[0])} max={100} step={1} />
+                     <div className="flex items-center gap-2">
+                        <Volume2 className="h-5 w-5 text-muted-foreground" />
+                        <Slider value={[outputVolume]} onValueChange={(v) => setOutputVolume(v[0])} max={100} step={1} />
+                    </div>
                 </div>
             </div>
         </div>
