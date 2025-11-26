@@ -30,6 +30,8 @@ export const translations = {
       inputVolume: 'Input Volume',
       outputVolume: 'Output Volume',
       noDevice: 'No device',
+      testMic: 'Test Mic',
+      stopTest: 'Stop Test',
     },
     tr: {
       channels: 'Kanallar',
@@ -62,5 +64,7 @@ export const translations = {
       inputVolume: 'Giriş Sesi',
       outputVolume: 'Çıkış Sesi',
       noDevice: 'Cihaz yok',
+      testMic: 'Mikrofonu Test Et',
+      stopTest: 'Testi Durdur',
     },
   };
