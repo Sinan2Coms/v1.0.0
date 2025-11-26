@@ -173,7 +173,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-2 flex items-center gap-2">
+      <SidebarFooter className="border-t p-2 flex items-center justify-between">
         <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
           <div className="flex items-center gap-3 w-full">
             <div className="relative">
