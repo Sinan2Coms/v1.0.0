@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   SidebarHeader,
   SidebarContent,
@@ -56,8 +56,14 @@ const getStatusColor = (status: User['status']) => {
 
 export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser }: UserListProps) {
   const { setTheme, theme } = useTheme()
+  const [mounted, setMounted] = useState(false);
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
 
   return (
     <div className="flex h-full flex-col">
@@ -173,42 +179,46 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-2 flex items-center justify-between">
-        <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
-          <div className="flex items-center gap-3 w-full">
-            <div className="relative">
-              <Avatar className="h-8 w-8">
-                <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
-                <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
-            </div>
-            <div className="flex-1 text-left overflow-hidden">
-              <p className="font-semibold truncate">{currentUser.name}</p>
-              <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
-            </div>
-          </div>
-        </Button>
-        <div className="flex items-center">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-                {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-                <span className="sr-only">Toggle Theme</span>
+      <SidebarFooter className="border-t p-2">
+        <div className="flex items-center justify-between w-full">
+            <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
+              <div className="flex items-center gap-3 w-full">
+                <div className="relative">
+                  <Avatar className="h-8 w-8">
+                    <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
+                    <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
+                </div>
+                <div className="flex-1 text-left overflow-hidden">
+                  <p className="font-semibold truncate">{currentUser.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
+                </div>
+              </div>
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-9 w-9">
-                    <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 mb-2">
-                <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem>Edit Profile</DropdownMenuItem>
-                <DropdownMenuItem>Settings</DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem className="text-destructive">Log Out</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <div className="flex items-center">
+                {mounted && (
+                    <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                        {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                        <span className="sr-only">Toggle Theme</span>
+                    </Button>
+                )}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-9 w-9">
+                        <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56 mb-2">
+                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>Edit Profile</DropdownMenuItem>
+                    <DropdownMenuItem>Settings</DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem className="text-destructive">Log Out</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
         </div>
       </SidebarFooter>
     </div>
