@@ -9,13 +9,19 @@ import { SmilePlus } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { ScrollArea } from '../ui/scroll-area';
 
 type MessageListProps = {
   messages: Message[];
   onReaction: (messageId: string, emoji: string) => void;
 };
 
-const availableReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🤔', '🎉', '🔥', '💯'];
+const availableReactions = [
+    '👍', '❤️', '😂', '😮', '😢', '🙏', '🤔', '🎉', '🔥', '💯', '👏', '🙌', '🤩', '🤯', '🤣',
+    '😊', '😍', '🥳', '😎', '😭', '😡', '😱', '🤢', '😇', '😈', '👋', '🤝', '💪', '👀', '🌟',
+    '💡', '💯', '💤', 'OK', '✅', '❌', '...loading',
+];
+
 
 export function MessageList({ messages, onReaction }: MessageListProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -56,7 +62,7 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
                 )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className={cn("flex items-center gap-2", isCurrentUser ? 'flex-row-reverse' : 'flex-row')}>
               <div
                 className={cn(
                   'max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2.5 relative',
@@ -104,14 +110,16 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
                       <SmilePlus className="h-4 w-4" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-1">
-                  <div className="flex gap-1">
-                      {availableReactions.map(emoji => (
-                          <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => onReaction(message.id, emoji)}>
-                              <span className="text-lg">{emoji}</span>
-                          </Button>
-                      ))}
-                  </div>
+                <PopoverContent className="w-auto p-0">
+                    <ScrollArea className="h-48 w-60">
+                        <div className="p-2 grid grid-cols-6 gap-1">
+                            {availableReactions.map(emoji => (
+                                <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full text-lg" onClick={() => onReaction(message.id, emoji)}>
+                                    {emoji}
+                                </Button>
+                            ))}
+                        </div>
+                    </ScrollArea>
                 </PopoverContent>
               </Popover>
             </div>
