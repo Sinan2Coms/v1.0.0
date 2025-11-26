@@ -1,18 +1,5 @@
-"use client";
-
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import ChatLayout from '@/components/coms/chat-layout';
 
 export default function Home() {
-  const router = useRouter();
-
-  useEffect(() => {
-    router.replace('/login');
-  }, [router]);
-
-  return (
-    <div className="flex h-full w-full items-center justify-center bg-background">
-      <p>Redirecting to login...</p>
-    </div>
-  );
+  return <ChatLayout />;
 }
