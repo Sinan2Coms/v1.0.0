@@ -15,7 +15,7 @@ type MessageListProps = {
   onReaction: (messageId: string, emoji: string) => void;
 };
 
-const availableReactions = ['👍', '❤️', '😂', '🎉', '🙏', '🤔'];
+const availableReactions = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🤔', '🎉', '🔥', '💯'];
 
 export function MessageList({ messages, onReaction }: MessageListProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
