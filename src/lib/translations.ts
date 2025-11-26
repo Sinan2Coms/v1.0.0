@@ -49,6 +49,8 @@ export const translations = {
       signUpWithGoogle: 'Sign up with Google',
       haveAccount: 'Already have an account?',
       signInLink: 'Sign in',
+      tagline: 'Secure Communication, Simplified',
+      footerTagline: 'COMS — Worldwide Communication, Reinforced by Security',
     },
     tr: {
       channels: 'Kanallar',
@@ -100,5 +102,7 @@ export const translations = {
       signUpWithGoogle: 'Google ile Kaydol',
       haveAccount: 'Zaten bir hesabınız var mı?',
       signInLink: 'Giriş yap',
+      tagline: 'Güvenli İletişim, Basitleştirilmiş',
+      footerTagline: 'COMS — Dünya Çapında İletişim, Güvenlikle Güçlendirilmiş',
     },
   };

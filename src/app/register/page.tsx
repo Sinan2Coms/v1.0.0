@@ -30,7 +30,7 @@ export default function RegisterPage() {
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 relative">
       <div className="text-center mb-8">
         <h1 className="mb-2 text-5xl font-bold">COMS</h1>
-        <p className="typewriter text-lg text-muted-foreground mx-auto">Secure Communication, Simplified</p>
+        <p className="typewriter text-lg text-muted-foreground mx-auto">{t.tagline}</p>
       </div>
       <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
@@ -93,7 +93,7 @@ export default function RegisterPage() {
         </CardContent>
       </Card>
       <div className="absolute bottom-8 text-center text-sm text-muted-foreground">
-          <p>COMS — Worldwide Communication, Reinforced by Security</p>
+          <p>{t.footerTagline}</p>
       </div>
     </div>
   );
