@@ -15,8 +15,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe } from 'lucide-react';
-import { currentUser } from '@/lib/data';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -32,9 +31,12 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from '../ui/input';
 import { translations } from '@/lib/translations';
+import { EditProfileDialog } from './edit-profile-dialog';
 
 
 type UserListProps = {
+  currentUser: User;
+  onUpdateProfile: (name: string, avatarUrl: string) => void;
   users: User[];
   channels: Channel[];
   friends: string[];
@@ -60,10 +62,11 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, t }: UserListProps) {
+export function UserList({ currentUser, onUpdateProfile, users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
@@ -78,6 +81,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
 
 
   return (
+    <>
     <div className="flex h-full flex-col">
       <SidebarHeader className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
@@ -238,7 +242,10 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
                   <DropdownMenuContent className="w-56 mb-2">
                     <DropdownMenuLabel>{t.myAccount}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem>{t.editProfile}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => setIsEditProfileOpen(true)}>
+                        <Edit className="mr-2 h-4 w-4" />
+                        <span>{t.editProfile}</span>
+                    </DropdownMenuItem>
                     <DropdownMenuItem>{t.settings}</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-destructive">{t.logOut}</DropdownMenuItem>
@@ -248,5 +255,12 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
         </div>
       </SidebarFooter>
     </div>
+    <EditProfileDialog
+        open={isEditProfileOpen}
+        onOpenChange={setIsEditProfileOpen}
+        user={currentUser}
+        onSave={onUpdateProfile}
+    />
+    </>
   );
 }

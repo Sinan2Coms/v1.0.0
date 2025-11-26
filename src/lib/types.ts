@@ -4,6 +4,7 @@ export type User = {
   avatarUrl: string;
   status: 'active' | 'away' | 'offline';
   statusMessage?: string;
+  type?: 'user';
 };
 
 export type Channel = {

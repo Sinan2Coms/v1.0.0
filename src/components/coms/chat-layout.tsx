@@ -6,7 +6,7 @@ import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
-import { users as initialUsers, channels as initialChannels, messages as initialMessages, currentUser, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
+import { users as initialUsers, channels as initialChannels, messages as initialMessages, currentUser as initialCurrentUser, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
 import type { Chat, Message, User } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -22,6 +22,9 @@ import {
 
 export default function ChatLayout() {
   const { toast } = useToast();
+  const [currentUser, setCurrentUser] = useState<User>(initialCurrentUser);
+  const [users, setUsers] = useState<User[]>([currentUser, ...initialUsers.filter(u => u.id !== initialCurrentUser.id)]);
+
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [blockedUsers, setBlockedUsers] = useState<string[]>(initialBlockedUsers);
@@ -41,7 +44,7 @@ export default function ChatLayout() {
     } else {
       setVoiceChatUsers(prev => prev.filter(u => u.id !== currentUser.id));
     }
-  }, [inVoiceChat]);
+  }, [inVoiceChat, currentUser]);
 
   // Simulate other users joining/leaving voice chat
   useEffect(() => {
@@ -71,7 +74,7 @@ export default function ChatLayout() {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [inVoiceChat]);
+  }, [inVoiceChat, currentUser.id]);
 
   useEffect(() => {
     if (!selectedChat) {
@@ -166,15 +169,27 @@ export default function ChatLayout() {
       })
     );
   };
+  
+  const handleUpdateProfile = (newName: string, newAvatarUrl: string) => {
+    const updatedUser = { ...currentUser, name: newName, avatarUrl: newAvatarUrl };
+    setCurrentUser(updatedUser);
+    setUsers(prevUsers => prevUsers.map(u => u.id === currentUser.id ? updatedUser : u));
+    toast({
+        title: "Profile Updated",
+        description: "Your profile has been successfully updated.",
+    });
+  };
 
 
   return (
     <SidebarProvider>
       <Sidebar>
         <UserList
+          currentUser={currentUser}
+          onUpdateProfile={handleUpdateProfile}
           onSelectChat={handleSelectChat}
           selectedChat={selectedChat}
-          users={initialUsers.filter(u => u.id !== currentUser.id)}
+          users={users.filter(u => u.id !== currentUser.id)}
           channels={initialChannels}
           friends={initialFriends}
           blockedUsers={blockedUsers}
@@ -196,6 +211,8 @@ export default function ChatLayout() {
               inVoiceChat={inVoiceChat}
               t={t}
               onReaction={handleReaction}
+              allUsers={users}
+              currentUserId={currentUser.id}
             />
             {inVoiceChat && selectedChat?.id === 'channel-1' && (
               <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} t={t} />

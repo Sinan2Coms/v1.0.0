@@ -15,7 +15,6 @@ export const currentUser: User = {
 };
 
 export const users: User[] = [
-  currentUser,
   {
     id: 'user-2',
     name: 'Alice',

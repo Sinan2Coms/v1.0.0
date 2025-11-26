@@ -1,8 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from 'react';
-import type { Message } from '@/lib/types';
-import { currentUser, users } from '@/lib/data';
+import type { Message, User } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { SmilePlus } from 'lucide-react';
@@ -14,16 +13,18 @@ import { ScrollArea } from '../ui/scroll-area';
 type MessageListProps = {
   messages: Message[];
   onReaction: (messageId: string, emoji: string) => void;
+  allUsers: User[];
+  currentUserId: string;
 };
 
 const availableReactions = [
-    '👍', '❤️', '😂', '😮', '😢', '🙏', '🤔', '🎉', '🔥', '👏', '🙌', '🤩', '🤯', '🤣',
-    '😊', '😍', '🥳', '😎', '😭', '😡', '😱', '🤢', '😇', '😈', '👋', '🤝', '💪', '👀', '🌟',
-    '💡', '💯', '💤', 'OK', '✅', '❌',
+  '👍', '❤️', '😂', '😮', '😢', '🙏', '🤔', '🎉', '🔥', '👏', '🙌', '🤩', '🤯', '🤣',
+  '😊', '😍', '🥳', '😎', '😭', '😡', '😱', '🤢', '😇', '😈', '👋', '🤝', '💪', '👀', '🌟',
+  '💡', '💯', '💤', '✅', '❌', '🍕', '🚗', '🚀', '🧠', '👀', '🤷',
 ];
 
 
-export function MessageList({ messages, onReaction }: MessageListProps) {
+export function MessageList({ messages, onReaction, allUsers, currentUserId }: MessageListProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -34,17 +35,17 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
 
 
   const findSender = (senderId: string) => {
-    return users.find(u => u.id === senderId) || currentUser;
+    return allUsers.find(u => u.id === senderId);
   };
 
   const getReactionUsers = (userIds: string[]) => {
-    return userIds.map(id => findSender(id).name).join(', ');
+    return userIds.map(id => findSender(id)?.name || 'Unknown').join(', ');
   }
 
   return (
     <div ref={scrollRef} className="space-y-6 h-full overflow-y-auto">
       {messages.map((message, index) => {
-        const isCurrentUser = message.senderId === currentUser.id;
+        const isCurrentUser = message.senderId === currentUserId;
         const sender = findSender(message.senderId);
         const showAvatar = !isCurrentUser && (index === 0 || messages[index-1].senderId !== message.senderId);
 
@@ -54,10 +55,10 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
             className={cn('group/message flex items-start gap-3 relative', isCurrentUser && 'flex-row-reverse')}
           >
             <div className={cn('w-8', !showAvatar && 'invisible')}>
-                {showAvatar && (
+                {showAvatar && sender && (
                     <Avatar className="h-8 w-8">
-                        <AvatarImage src={sender?.avatarUrl} alt={sender?.name} />
-                        <AvatarFallback>{sender?.name.charAt(0)}</AvatarFallback>
+                        <AvatarImage src={sender.avatarUrl} alt={sender.name} />
+                        <AvatarFallback>{sender.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                 )}
             </div>
@@ -86,7 +87,7 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
                                     <div 
                                         className={cn(
                                             "flex items-center gap-1 text-xs rounded-full border px-2 py-0.5 cursor-pointer hover:bg-muted bg-background",
-                                            userIds.includes(currentUser.id) ? "border-accent" : "border-border"
+                                            userIds.includes(currentUserId) ? "border-accent" : "border-border"
                                         )}
                                         onClick={() => onReaction(message.id, emoji)}
                                     >
@@ -113,7 +114,7 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
                 <PopoverContent className="w-auto p-0">
                     <ScrollArea className="h-48 w-60">
                         <div className="p-2 grid grid-cols-6 gap-1">
-                            {availableReactions.map(emoji => (
+                            {Array.from(new Set(availableReactions)).map(emoji => (
                                 <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full text-lg" onClick={() => onReaction(message.id, emoji)}>
                                     {emoji}
                                 </Button>
