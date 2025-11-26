@@ -45,7 +45,7 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
         return (
           <div
             key={message.id}
-            className={cn('group/message flex items-end gap-3 relative', isCurrentUser && 'flex-row-reverse')}
+            className={cn('group/message flex items-start gap-3 relative', isCurrentUser && 'flex-row-reverse')}
           >
             <div className={cn('w-8', !showAvatar && 'invisible')}>
                 {showAvatar && (
@@ -56,63 +56,65 @@ export function MessageList({ messages, onReaction }: MessageListProps) {
                 )}
             </div>
 
-            <div
-              className={cn(
-                'max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2.5',
-                isCurrentUser
-                  ? 'bg-primary text-primary-foreground rounded-br-none'
-                  : 'bg-secondary text-secondary-foreground rounded-bl-none'
-              )}
-            >
-              <p className="text-sm">{message.content}</p>
-              <p className={cn(
-                  "text-xs mt-1",
-                  isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
-                )}>{message.timestamp}</p>
+            <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  'max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2.5 relative',
+                  isCurrentUser
+                    ? 'bg-primary text-primary-foreground rounded-br-none'
+                    : 'bg-secondary text-secondary-foreground rounded-bl-none'
+                )}
+              >
+                <p className="text-sm">{message.content}</p>
+                <p className={cn(
+                    "text-xs mt-1",
+                    isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
+                  )}>{message.timestamp}</p>
+                
+                 {message.reactions && Object.keys(message.reactions).length > 0 && (
+                     <div className={cn("absolute -bottom-3 flex gap-1", isCurrentUser ? "right-2" : "left-2")}>
+                        <TooltipProvider>
+                        {Object.entries(message.reactions).map(([emoji, userIds]) => (
+                            <Tooltip key={emoji}>
+                                <TooltipTrigger asChild>
+                                    <div 
+                                        className={cn(
+                                            "flex items-center gap-1 text-xs rounded-full border px-2 py-0.5 cursor-pointer hover:bg-muted bg-background",
+                                            userIds.includes(currentUser.id) ? "border-accent" : "border-border"
+                                        )}
+                                        onClick={() => onReaction(message.id, emoji)}
+                                    >
+                                        <span>{emoji}</span>
+                                        <span>{userIds.length}</span>
+                                    </div>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>{getReactionUsers(userIds)}</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        ))}
+                        </TooltipProvider>
+                    </div>
+                )}
+              </div>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="ghost" size="icon" className={cn('h-7 w-7 rounded-full opacity-0 group-hover/message:opacity-100 transition-opacity self-start' )}>
+                      <SmilePlus className="h-4 w-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-1">
+                  <div className="flex gap-1">
+                      {availableReactions.map(emoji => (
+                          <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => onReaction(message.id, emoji)}>
+                              <span className="text-lg">{emoji}</span>
+                          </Button>
+                      ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="ghost" size="icon" className={cn('absolute top-0 h-7 w-7 rounded-full opacity-0 group-hover/message:opacity-100 transition-opacity', isCurrentUser ? 'left-0 -translate-x-full' : 'right-0 translate-x-full' )}>
-                    <SmilePlus className="h-4 w-4" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-1">
-                <div className="flex gap-1">
-                    {availableReactions.map(emoji => (
-                        <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => onReaction(message.id, emoji)}>
-                            <span className="text-lg">{emoji}</span>
-                        </Button>
-                    ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-
-            {message.reactions && Object.keys(message.reactions).length > 0 && (
-                 <div className={cn("absolute bottom-[-10px] flex gap-1", isCurrentUser ? "right-12" : "left-12")}>
-                    <TooltipProvider>
-                    {Object.entries(message.reactions).map(([emoji, userIds]) => (
-                        <Tooltip key={emoji}>
-                            <TooltipTrigger asChild>
-                                <div 
-                                    className={cn(
-                                        "flex items-center gap-1 text-xs rounded-full border px-2 py-0.5 cursor-pointer hover:bg-muted",
-                                        userIds.includes(currentUser.id) ? "bg-accent/30 border-accent" : "bg-secondary"
-                                    )}
-                                    onClick={() => onReaction(message.id, emoji)}
-                                >
-                                    <span>{emoji}</span>
-                                    <span>{userIds.length}</span>
-                                </div>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>{getReactionUsers(userIds)}</p>
-                            </TooltipContent>
-                        </Tooltip>
-                    ))}
-                    </TooltipProvider>
-                </div>
-            )}
           </div>
         );
       })}
