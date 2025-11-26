@@ -27,8 +27,9 @@ export default function RegisterPage() {
   const t = translations[language as keyof typeof translations];
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <Card className="mx-auto max-w-sm">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+      <h1 className="mb-4 text-4xl font-bold">COMS</h1>
+      <Card className="mx-auto w-full max-w-sm">
         <CardHeader>
           <div className="flex justify-between items-center">
             <CardTitle className="text-xl">{t.registerTitle}</CardTitle>
