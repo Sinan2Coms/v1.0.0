@@ -53,7 +53,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
             return (
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="w-full h-auto justify-start p-2">
+                <div className="w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
                         <AvatarImage src={user.avatarUrl} alt={user.name} />
@@ -73,7 +73,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                            <span className="sr-only">{isUserMuted ? 'Unmute' : 'Mute'}</span>
                         </Button>
                     </div>
-                </Button>
+                </div>
              </DropdownMenuTrigger>
              <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
                 <div className="p-2">
@@ -101,6 +101,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                 step={1}
                 onValueChange={handleMasterVolumeChange}
                 disabled={isMuted}
+                className="group"
             />
          </div>
          <div className="flex items-center justify-center gap-2">
