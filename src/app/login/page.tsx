@@ -27,7 +27,7 @@ export default function LoginPage() {
   const t = translations[language as keyof typeof translations];
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 relative">
       <div className="text-center mb-8">
         <h1 className="mb-2 text-5xl font-bold">COMS</h1>
         <p className="typewriter text-lg text-muted-foreground mx-auto">Secure Communication, Simplified</p>
@@ -90,6 +90,9 @@ export default function LoginPage() {
           </div>
         </CardContent>
       </Card>
+      <div className="absolute bottom-8 text-center text-sm text-muted-foreground">
+          <p>COMS — Worldwide Communication, Reinforced by Security</p>
+      </div>
     </div>
   );
 }
