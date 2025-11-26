@@ -1,60 +1,19 @@
 import { User, Channel, Message } from './types';
-import { PlaceHolderImages } from './placeholder-images';
 
-function getAvatar(id: string) {
-  const image = PlaceHolderImages.find((img) => img.id === id);
-  return image ? image.imageUrl : 'https://picsum.photos/seed/placeholder/200/200';
-}
+// This file contains static data and is now mostly deprecated.
+// User and channel data will be fetched from Firestore.
+// Some data like friends, blocked users, and messages might still be used for prototyping.
 
 export const currentUser: User = {
   id: 'user-1',
   name: 'You',
-  avatarUrl: getAvatar('avatar-1'),
+  avatarUrl: 'https://picsum.photos/seed/1/200/200',
   status: 'active',
   statusMessage: 'Building COMS!',
+  type: 'user'
 };
 
-export const users: User[] = [
-  {
-    id: 'user-2',
-    name: 'Alice',
-    avatarUrl: getAvatar('avatar-2'),
-    status: 'active',
-    statusMessage: 'Working on a new project',
-  },
-  {
-    id: 'user-3',
-    name: 'Bob',
-    avatarUrl: getAvatar('avatar-3'),
-    status: 'away',
-    statusMessage: 'Away for lunch',
-  },
-  {
-    id: 'user-4',
-    name: 'Charlie',
-    avatarUrl: getAvatar('avatar-4'),
-    status: 'offline',
-  },
-  {
-    id: 'user-5',
-    name: 'Diana',
-    avatarUrl: getAvatar('avatar-5'),
-    status: 'active',
-    statusMessage: 'In a meeting',
-  },
-  {
-    id: 'user-6',
-    name: 'Eve',
-    avatarUrl: getAvatar('avatar-6'),
-    status: 'offline',
-  },
-  {
-    id: 'user-7',
-    name: 'Frank',
-    avatarUrl: getAvatar('avatar-7'),
-    status: 'active',
-  },
-];
+export const users: User[] = []; // This will be populated from Firestore
 
 export const channels: Channel[] = [
   { id: 'channel-1', name: 'general', type: 'channel' },

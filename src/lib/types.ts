@@ -1,14 +1,17 @@
 export type User = {
   id: string;
+  uid: string;
   name: string;
+  displayName: string;
   avatarUrl: string;
+  photoURL: string;
   status: 'active' | 'away' | 'offline';
   statusMessage?: string;
   type?: 'user';
 };
 
 export type Channel = {
-  id: string;
+  id:string;
   name: string;
   type: 'channel';
 };

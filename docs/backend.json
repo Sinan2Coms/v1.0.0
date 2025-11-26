@@ -22,9 +22,53 @@
             "type": "string",
             "format": "uri",
             "description": "The URL of the user's profile picture."
+        },
+        "status": {
+            "type": "string",
+            "enum": ["active", "away", "offline"],
+            "description": "The user's current status."
+        },
+        "statusMessage": {
+            "type": "string",
+            "description": "A short status message from the user."
         }
       },
-      "required": ["uid", "email"]
+      "required": ["uid", "email", "displayName", "status"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Represents a public communication channel.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A single message within a chat.",
+      "type": "object",
+      "properties": {
+        "senderId": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reactions": {
+            "type": "object"
+        }
+      },
+      "required": ["senderId", "content", "timestamp"]
     }
   },
   "auth": {
@@ -34,6 +78,14 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
       "description": "Stores user profile information."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "Stores channel information."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+        "schema": { "$ref": "#/entities/Message" },
+        "description": "Stores messages for a given chat (DMs or channels)."
     }
   }
 }

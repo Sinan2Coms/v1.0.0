@@ -6,7 +6,7 @@ import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
-import { users as initialUsers, channels as initialChannels, messages as initialMessages, currentUser as initialCurrentUser, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
+import { channels as initialChannels, messages as initialMessages, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
 import type { Chat, Message, User } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -20,12 +20,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
+import { useFirestore, useUser } from '@/firebase';
+import { collection, doc, onSnapshot, setDoc, query, where } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
   const { toast } = useToast();
-  const [currentUser, setCurrentUser] = useState<User>(initialCurrentUser);
-  const [users, setUsers] = useState<User[]>([currentUser, ...initialUsers.filter(u => u.id !== initialCurrentUser.id)]);
+  const { user: authUser } = useUser();
+  const firestore = useFirestore();
+
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
 
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -38,13 +43,37 @@ export default function ChatLayout() {
   const t = translations[language as keyof typeof translations];
   const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  
+  useEffect(() => {
+    if (!firestore || !authUser) return;
+
+    // Fetch current user's profile
+    const unsubCurrentUser = onSnapshot(doc(firestore, 'users', authUser.uid), (doc) => {
+        if (doc.exists()) {
+            setCurrentUser(doc.data() as User);
+        }
+    });
+
+    // Fetch all other users
+    const usersQuery = query(collection(firestore, 'users'), where('uid', '!=', authUser.uid));
+    const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
+        const fetchedUsers = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as User));
+        setUsers(fetchedUsers);
+    });
+
+    return () => {
+        unsubCurrentUser();
+        unsubUsers();
+    };
+
+  }, [firestore, authUser]);
 
   useEffect(() => {
-    if (inVoiceChat) {
+    if (inVoiceChat && currentUser) {
       if (!voiceChatUsers.some(u => u.id === currentUser.id)) {
         setVoiceChatUsers(prev => [...prev, currentUser]);
       }
-    } else {
+    } else if (currentUser) {
       setVoiceChatUsers(prev => prev.filter(u => u.id !== currentUser.id));
     }
   }, [inVoiceChat, currentUser]);
@@ -52,10 +81,10 @@ export default function ChatLayout() {
   // Simulate other users joining/leaving voice chat
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    if (inVoiceChat) {
+    if (inVoiceChat && currentUser) {
       interval = setInterval(() => {
         setVoiceChatUsers(currentUsers => {
-          const otherUsers = initialUsers.filter(u => u.id !== currentUser.id && initialFriends.includes(u.id));
+          const otherUsers = users.filter(u => u.id !== currentUser.id && initialFriends.includes(u.id));
           if (Math.random() > 0.7 && currentUsers.length > 1) {
             // Randomly remove a user
             const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
@@ -77,18 +106,18 @@ export default function ChatLayout() {
     return () => {
       if (interval) clearInterval(interval);
     };
-  }, [inVoiceChat, currentUser.id]);
+  }, [inVoiceChat, currentUser, users]);
 
   useEffect(() => {
-    if (!selectedChat) {
-      const firstFriend = initialUsers.find(u => initialFriends.includes(u.id));
+    if (!selectedChat && users.length > 0) {
+      const firstFriend = users.find(u => initialFriends.includes(u.id));
       if (firstFriend) {
         handleSelectChat(firstFriend);
       } else if (initialChannels.length > 0) {
         handleSelectChat(initialChannels[0]);
       }
     }
-  }, []); 
+  }, [users, selectedChat]); 
 
 
   const handleSelectChat = (chat: Chat) => {
@@ -105,7 +134,7 @@ export default function ChatLayout() {
   };
 
   const handleSendMessage = (content: string) => {
-    if (!selectedChat) return;
+    if (!selectedChat || !currentUser) return;
 
     const newMessage: Message = {
       id: `msg-${Date.now()}`,
@@ -141,6 +170,7 @@ export default function ChatLayout() {
   };
 
   const handleReaction = (messageId: string, emoji: string) => {
+    if(!currentUser) return;
     setMessages(prevMessages =>
       prevMessages.map(message => {
         if (message.id === messageId) {
@@ -179,15 +209,32 @@ export default function ChatLayout() {
     );
   };
   
-  const handleUpdateProfile = (newName: string, newAvatarUrl: string) => {
-    const updatedUser = { ...currentUser, name: newName, avatarUrl: newAvatarUrl };
-    setCurrentUser(updatedUser);
-    setUsers(prevUsers => prevUsers.map(u => u.id === currentUser.id ? updatedUser : u));
-    toast({
-        title: "Profile Updated",
-        description: "Your profile has been successfully updated.",
-    });
+  const handleUpdateProfile = async (newName: string, newAvatarUrl: string) => {
+    if (!currentUser || !firestore) return;
+    const userRef = doc(firestore, 'users', currentUser.id);
+    try {
+        await setDoc(userRef, { name: newName, avatarUrl: newAvatarUrl }, { merge: true });
+        toast({
+            title: "Profile Updated",
+            description: "Your profile has been successfully updated.",
+        });
+    } catch (error) {
+        console.error("Error updating profile: ", error);
+        toast({
+            title: "Update Failed",
+            description: "Could not update your profile.",
+            variant: "destructive"
+        });
+    }
   };
+  
+  if (!currentUser) {
+    return (
+        <div className="flex h-screen w-screen items-center justify-center">
+            <div className="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-primary"></div>
+        </div>
+    );
+  }
 
 
   return (
@@ -198,7 +245,7 @@ export default function ChatLayout() {
           onUpdateProfile={handleUpdateProfile}
           onSelectChat={handleSelectChat}
           selectedChat={selectedChat}
-          users={users.filter(u => u.id !== currentUser.id)}
+          users={users}
           channels={initialChannels}
           friends={initialFriends}
           blockedUsers={blockedUsers}
@@ -221,7 +268,7 @@ export default function ChatLayout() {
               inVoiceChat={inVoiceChat}
               t={t}
               onReaction={handleReaction}
-              allUsers={users}
+              allUsers={[currentUser, ...users]}
               currentUserId={currentUser.id}
             />
             {inVoiceChat && selectedChat?.id === 'channel-1' && (

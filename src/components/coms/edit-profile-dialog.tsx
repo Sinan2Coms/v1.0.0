@@ -24,17 +24,17 @@ interface EditProfileDialogProps {
 }
 
 export function EditProfileDialog({ user, open, onOpenChange, onSave }: EditProfileDialogProps) {
-  const [name, setName] = useState(user.name);
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
-  const [previewAvatar, setPreviewAvatar] = useState(user.avatarUrl);
+  const [name, setName] = useState(user.displayName);
+  const [avatarUrl, setAvatarUrl] = useState(user.photoURL);
+  const [previewAvatar, setPreviewAvatar] = useState(user.photoURL);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     if (open) {
-      setName(user.name);
-      setAvatarUrl(user.avatarUrl);
-      setPreviewAvatar(user.avatarUrl);
+      setName(user.displayName);
+      setAvatarUrl(user.photoURL);
+      setPreviewAvatar(user.photoURL);
     }
   }, [open, user]);
 

@@ -152,12 +152,12 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                 >
                   <div className="relative">
                     <Avatar className="h-6 w-6">
-                      <AvatarImage src={user.avatarUrl} alt={user.name} />
-                      <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.photoURL} alt={user.displayName} />
+                      <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
                   </div>
-                  <span className="truncate">{user.name}</span>
+                  <span className="truncate">{user.displayName}</span>
                 </SidebarMenuButton>
                  <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -192,12 +192,12 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                 >
                   <div className="relative">
                     <Avatar className="h-6 w-6">
-                      <AvatarImage src={user.avatarUrl} alt={user.name} />
-                      <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                      <AvatarImage src={user.photoURL} alt={user.displayName} />
+                      <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                     </Avatar>
                      <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
                   </div>
-                  <span className="truncate">{user.name}</span>
+                  <span className="truncate">{user.displayName}</span>
                 </SidebarMenuButton>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -227,13 +227,13 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
               <div className="flex items-center gap-3 w-full">
                 <div className="relative">
                   <Avatar className="h-8 w-8">
-                    <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
-                    <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
+                    <AvatarFallback>{currentUser.displayName.charAt(0)}</AvatarFallback>
                   </Avatar>
                   <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
                 </div>
                 <div className="flex-1 text-left overflow-hidden">
-                  <p className="font-semibold truncate">{currentUser.name}</p>
+                  <p className="font-semibold truncate">{currentUser.displayName}</p>
                   <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
                 </div>
               </div>

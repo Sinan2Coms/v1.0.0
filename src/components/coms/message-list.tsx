@@ -39,7 +39,7 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
   };
 
   const getReactionUsers = (userIds: string[]) => {
-    return userIds.map(id => findSender(id)?.name || 'Unknown').join(', ');
+    return userIds.map(id => findSender(id)?.displayName || 'Unknown').join(', ');
   }
 
   return (
@@ -57,8 +57,8 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
             <div className={cn('w-8', !showAvatar && 'invisible')}>
                 {showAvatar && sender && (
                     <Avatar className="h-8 w-8">
-                        <AvatarImage src={sender.avatarUrl} alt={sender.name} />
-                        <AvatarFallback>{sender.name.charAt(0)}</AvatarFallback>
+                        <AvatarImage src={sender.photoURL} alt={sender.displayName} />
+                        <AvatarFallback>{sender.displayName.charAt(0)}</AvatarFallback>
                     </Avatar>
                 )}
             </div>

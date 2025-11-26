@@ -50,8 +50,8 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
        </div>
       {isUser ? (
         <Avatar className="h-10 w-10">
-          <AvatarImage src={user?.avatarUrl} alt={user?.name} />
-          <AvatarFallback>{user?.name.charAt(0)}</AvatarFallback>
+          <AvatarImage src={user?.photoURL} alt={user?.displayName} />
+          <AvatarFallback>{user?.displayName.charAt(0)}</AvatarFallback>
         </Avatar>
       ) : (
         <div className="h-10 w-10 flex items-center justify-center bg-secondary rounded-full">
@@ -59,7 +59,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
         </div>
       )}
       <div className="flex-1">
-        <h2 className="text-lg font-semibold">{chat.name}</h2>
+        <h2 className="text-lg font-semibold">{isUser ? user?.displayName : chat.name}</h2>
         {isUser && statusInfo && (
            <div className="flex items-center gap-1.5">
              <span className={cn('h-2 w-2 rounded-full', statusInfo.color.replace('text-', 'bg-'))} />
