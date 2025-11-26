@@ -124,13 +124,14 @@ export default function ChatLayout() {
   };
 
   const handleReaction = (messageId: string, emoji: string) => {
-    setMessages(prevMessages => 
+    setMessages(prevMessages =>
       prevMessages.map(message => {
         if (message.id === messageId) {
           const reactions = { ...(message.reactions || {}) };
           const users = reactions[emoji] || [];
+          const currentUserHasReactedWithThisEmoji = users.includes(currentUser.id);
           
-          if (users.includes(currentUser.id)) {
+          if (currentUserHasReactedWithThisEmoji) {
             // User is removing their reaction
             const filteredUsers = users.filter(id => id !== currentUser.id);
             if (filteredUsers.length === 0) {
@@ -140,6 +141,15 @@ export default function ChatLayout() {
             }
           } else {
             // User is adding a reaction
+            const uniqueReactionCount = Object.keys(reactions).length;
+            if (uniqueReactionCount >= 9 && !reactions[emoji]) {
+                toast({
+                    title: t.reactionLimitTitle,
+                    description: t.reactionLimitDesc,
+                    variant: 'destructive',
+                });
+                return message;
+            }
             reactions[emoji] = [...users, currentUser.id];
           }
 

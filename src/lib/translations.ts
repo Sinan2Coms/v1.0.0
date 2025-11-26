@@ -22,6 +22,8 @@ export const translations = {
       mute: 'Mute',
       unmute: 'Unmute',
       leaveCall: 'Leave Call',
+      reactionLimitTitle: 'Reaction Limit Reached',
+      reactionLimitDesc: 'You can only add up to 9 unique reactions per message.',
     },
     tr: {
       channels: 'Kanallar',
@@ -46,6 +48,8 @@ export const translations = {
       mute: 'Sessize Al',
       unmute: 'Sesi Aç',
       leaveCall: 'Aramadan Ayrıl',
+      reactionLimitTitle: 'Tepki Sınırına Ulaşıldı',
+      reactionLimitDesc: 'Mesaj başına en fazla 9 farklı tepki ekleyebilirsiniz.',
     },
   };
   
