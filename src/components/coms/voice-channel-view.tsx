@@ -11,7 +11,6 @@ import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
@@ -53,7 +52,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
             return (
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
-                <div className="w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer">
+                <div className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer">
                     <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
                         <AvatarImage src={user.avatarUrl} alt={user.name} />
@@ -63,8 +62,9 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                         <Button 
                             variant="ghost" 
                             size="icon" 
-                            className="h-6 w-6" 
-                            onClick={(e) => {
+                            className="h-6 w-6 rounded-sm hover:bg-accent-foreground/10" 
+                            onPointerDown={(e) => {
+                                e.preventDefault();
                                 e.stopPropagation();
                                 toggleUserMute(user.id)
                             }}
