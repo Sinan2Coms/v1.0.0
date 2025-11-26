@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { User } from '@/lib/types';
@@ -78,8 +79,8 @@ export function VoiceChannelView({ users, onLeave, t }: VoiceChannelViewProps) {
                 </div>
              </DropdownMenuTrigger>
              <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
-                <div className="p-2">
-                    <label className="text-sm font-medium">{t.userVolume}</label>
+                <div className="p-2 flex items-center gap-2">
+                    <Volume2 className="h-4 w-4 text-muted-foreground" />
                     <Slider
                         value={[isUserMuted ? 0 : userVolumes[user.id] ?? 100]}
                         max={100}
@@ -129,3 +130,5 @@ export function VoiceChannelView({ users, onLeave, t }: VoiceChannelViewProps) {
     </div>
   );
 }
+
+    
