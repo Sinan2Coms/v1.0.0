@@ -123,6 +123,33 @@ export default function ChatLayout() {
     }
   };
 
+  const handleReaction = (messageId: string, emoji: string) => {
+    setMessages(prevMessages => 
+      prevMessages.map(message => {
+        if (message.id === messageId) {
+          const reactions = { ...(message.reactions || {}) };
+          const users = reactions[emoji] || [];
+          
+          if (users.includes(currentUser.id)) {
+            // User is removing their reaction
+            const filteredUsers = users.filter(id => id !== currentUser.id);
+            if (filteredUsers.length === 0) {
+              delete reactions[emoji];
+            } else {
+              reactions[emoji] = filteredUsers;
+            }
+          } else {
+            // User is adding a reaction
+            reactions[emoji] = [...users, currentUser.id];
+          }
+
+          return { ...message, reactions };
+        }
+        return message;
+      })
+    );
+  };
+
 
   return (
     <SidebarProvider>
@@ -151,6 +178,7 @@ export default function ChatLayout() {
               onJoinVoice={selectedChat?.id === 'channel-1' ? handleToggleVoiceChat : undefined}
               inVoiceChat={inVoiceChat}
               t={t}
+              onReaction={handleReaction}
             />
             {inVoiceChat && selectedChat?.id === 'channel-1' && (
               <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} t={t} />

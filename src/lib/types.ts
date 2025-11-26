@@ -18,6 +18,7 @@ export type Message = {
   senderId: string; // Corresponds to user.id
   content: string;
   timestamp: string;
+  reactions?: { [emoji: string]: string[] };
 };
 
 export type Chat = User | Channel;

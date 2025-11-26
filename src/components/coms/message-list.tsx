@@ -5,12 +5,19 @@ import type { Message } from '@/lib/types';
 import { currentUser, users } from '@/lib/data';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { SmilePlus } from 'lucide-react';
+import { Button } from '../ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 type MessageListProps = {
   messages: Message[];
+  onReaction: (messageId: string, emoji: string) => void;
 };
 
-export function MessageList({ messages }: MessageListProps) {
+const availableReactions = ['👍', '❤️', '😂', '🎉', '🙏', '🤔'];
+
+export function MessageList({ messages, onReaction }: MessageListProps) {
     const scrollRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -21,8 +28,12 @@ export function MessageList({ messages }: MessageListProps) {
 
 
   const findSender = (senderId: string) => {
-    return users.find(u => u.id === senderId);
+    return users.find(u => u.id === senderId) || currentUser;
   };
+
+  const getReactionUsers = (userIds: string[]) => {
+    return userIds.map(id => findSender(id).name).join(', ');
+  }
 
   return (
     <div ref={scrollRef} className="space-y-6 h-full overflow-y-auto">
@@ -34,7 +45,7 @@ export function MessageList({ messages }: MessageListProps) {
         return (
           <div
             key={message.id}
-            className={cn('flex items-end gap-3', isCurrentUser && 'flex-row-reverse')}
+            className={cn('group/message flex items-end gap-3 relative', isCurrentUser && 'flex-row-reverse')}
           >
             <div className={cn('w-8', !showAvatar && 'invisible')}>
                 {showAvatar && (
@@ -59,6 +70,49 @@ export function MessageList({ messages }: MessageListProps) {
                   isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
                 )}>{message.timestamp}</p>
             </div>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="icon" className={cn('absolute top-0 h-7 w-7 rounded-full opacity-0 group-hover/message:opacity-100 transition-opacity', isCurrentUser ? 'left-0 -translate-x-full' : 'right-0 translate-x-full' )}>
+                    <SmilePlus className="h-4 w-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-1">
+                <div className="flex gap-1">
+                    {availableReactions.map(emoji => (
+                        <Button key={emoji} variant="ghost" size="icon" className="h-8 w-8 rounded-full" onClick={() => onReaction(message.id, emoji)}>
+                            <span className="text-lg">{emoji}</span>
+                        </Button>
+                    ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            {message.reactions && Object.keys(message.reactions).length > 0 && (
+                 <div className={cn("absolute bottom-[-10px] flex gap-1", isCurrentUser ? "right-12" : "left-12")}>
+                    <TooltipProvider>
+                    {Object.entries(message.reactions).map(([emoji, userIds]) => (
+                        <Tooltip key={emoji}>
+                            <TooltipTrigger asChild>
+                                <div 
+                                    className={cn(
+                                        "flex items-center gap-1 text-xs rounded-full border px-2 py-0.5 cursor-pointer hover:bg-muted",
+                                        userIds.includes(currentUser.id) ? "bg-accent/30 border-accent" : "bg-secondary"
+                                    )}
+                                    onClick={() => onReaction(message.id, emoji)}
+                                >
+                                    <span>{emoji}</span>
+                                    <span>{userIds.length}</span>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                <p>{getReactionUsers(userIds)}</p>
+                            </TooltipContent>
+                        </Tooltip>
+                    ))}
+                    </TooltipProvider>
+                </div>
+            )}
           </div>
         );
       })}
