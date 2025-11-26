@@ -18,7 +18,7 @@ export function MessageInput({ onSendMessage, disabled, t }: MessageInputProps) 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (content.trim()) {
+    if (content.trim() && !disabled) {
       onSendMessage(content.trim());
       setContent('');
     }

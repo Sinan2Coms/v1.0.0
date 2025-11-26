@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
@@ -34,7 +34,7 @@ export default function ChatLayout() {
   const [channels, setChannels] = useState<Channel[]>([]);
 
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<string[]>(initialBlockedUsers);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
@@ -72,6 +72,34 @@ export default function ChatLayout() {
     };
 
   }, [firestore, authUser]);
+
+  useEffect(() => {
+    if (!firestore || !selectedChat) {
+      setMessages([]);
+      return;
+    }
+
+    const messagesQuery = query(
+        collection(firestore, 'chats', selectedChat.id, 'messages'),
+        orderBy('timestamp', 'asc')
+    );
+
+    const unsubMessages = onSnapshot(messagesQuery, (snapshot) => {
+        const fetchedMessages = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return { 
+                ...data,
+                id: doc.id,
+                timestamp: data.timestamp?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || 'just now'
+            } as Message;
+        });
+        setMessages(fetchedMessages);
+    });
+
+    return () => unsubMessages();
+
+  }, [firestore, selectedChat]);
+
 
   useEffect(() => {
     if (inVoiceChat && currentUser) {
@@ -137,18 +165,17 @@ export default function ChatLayout() {
     setSelectedChat(chat);
   };
 
-  const handleSendMessage = (content: string) => {
-    if (!selectedChat || !currentUser) return;
+  const handleSendMessage = async (content: string) => {
+    if (!selectedChat || !currentUser || !firestore) return;
 
-    const newMessage: Message = {
-      id: `msg-${Date.now()}`,
-      chatId: selectedChat.id,
-      senderId: currentUser.id,
-      content,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
+    const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
 
-    setMessages(prevMessages => [...prevMessages, newMessage]);
+    await addDoc(messagesCollection, {
+        senderId: currentUser.uid,
+        content,
+        timestamp: serverTimestamp(),
+        reactions: {}
+    });
   };
   
   const handleBlockUser = (user: User) => {
@@ -263,7 +290,7 @@ export default function ChatLayout() {
         <div className="flex h-full">
             <ChatView
               chat={selectedChat}
-              messages={messages.filter(m => m.chatId === selectedChat?.id)}
+              messages={messages}
               onSendMessage={handleSendMessage}
               onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
               isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}

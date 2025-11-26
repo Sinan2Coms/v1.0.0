@@ -1,3 +1,4 @@
+import { Timestamp } from "firebase/firestore";
 
 export type User = {
   id: string;
@@ -22,7 +23,7 @@ export type Message = {
   chatId: string; // Corresponds to user.id or channel.id
   senderId: string; // Corresponds to user.id
   content: string;
-  timestamp: string;
+  timestamp: string | Date | Timestamp;
   reactions?: { [emoji: string]: string[] };
 };
 

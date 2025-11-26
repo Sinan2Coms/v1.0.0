@@ -47,7 +47,7 @@ export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked
         <MessageList messages={messages} onReaction={onReaction} allUsers={allUsers} currentUserId={currentUserId} />
       </div>
       <div className="border-t p-4">
-        <MessageInput onSendMessage={onSendMessage} disabled={isBlocked} t={t} />
+        <MessageInput onSendMessage={onSendMessage} disabled={isBlocked || !chat} t={t} />
       </div>
     </div>
   );
