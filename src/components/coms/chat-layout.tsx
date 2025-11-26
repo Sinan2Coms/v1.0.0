@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -9,6 +10,15 @@ import { users as initialUsers, channels as initialChannels, messages as initial
 import type { Chat, Message, User } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -21,6 +31,7 @@ export default function ChatLayout() {
   
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
+  const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
 
   useEffect(() => {
     if (inVoiceChat) {
@@ -143,11 +154,7 @@ export default function ChatLayout() {
             // User is adding a reaction
             const uniqueReactionCount = Object.keys(reactions).length;
             if (uniqueReactionCount >= 9 && !reactions[emoji]) {
-                toast({
-                    title: t.reactionLimitTitle,
-                    description: t.reactionLimitDesc,
-                    variant: 'destructive',
-                });
+                setShowReactionLimitAlert(true);
                 return message;
             }
             reactions[emoji] = [...users, currentUser.id];
@@ -195,6 +202,21 @@ export default function ChatLayout() {
             )}
         </div>
       </SidebarInset>
+      <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t.reactionLimitTitle}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t.reactionLimitDesc}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowReactionLimitAlert(false)}>
+              Ok
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SidebarProvider>
   );
 }
