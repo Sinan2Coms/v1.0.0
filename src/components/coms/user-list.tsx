@@ -174,7 +174,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t p-2 flex items-center gap-2">
-        <Button variant="ghost" className="w-full justify-start h-auto p-2 flex-1">
+        <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
           <div className="flex items-center gap-3 w-full">
             <div className="relative">
               <Avatar className="h-8 w-8">
