@@ -1,0 +1,23 @@
+export type User = {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  status: 'active' | 'away' | 'offline';
+  statusMessage?: string;
+};
+
+export type Channel = {
+  id: string;
+  name: string;
+  type: 'channel';
+};
+
+export type Message = {
+  id: string;
+  chatId: string; // Corresponds to user.id or channel.id
+  senderId: string; // Corresponds to user.id
+  content: string;
+  timestamp: string;
+};
+
+export type Chat = User | Channel;

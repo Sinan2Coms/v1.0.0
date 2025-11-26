@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Send } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+type MessageInputProps = {
+  onSendMessage: (content: string) => void;
+  disabled?: boolean;
+};
+
+export function MessageInput({ onSendMessage, disabled }: MessageInputProps) {
+  const [content, setContent] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (content.trim()) {
+      onSendMessage(content.trim());
+      setContent('');
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit(e as any);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className={cn("relative", disabled && "opacity-50")}>
+      <Textarea
+        value={content}
+        onChange={(e) => setContent(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder={disabled ? "You cannot send messages to a blocked user." : "Type a message..."}
+        className="pr-20 min-h-[48px] resize-none"
+        rows={1}
+        disabled={disabled}
+      />
+      <Button
+        type="submit"
+        size="icon"
+        className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full w-9 h-9 bg-accent hover:bg-accent/90"
+        disabled={!content.trim() || disabled}
+      >
+        <Send className="h-4 w-4" />
+        <span className="sr-only">Send</span>
+      </Button>
+    </form>
+  );
+}
