@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -14,9 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { User } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { cn } from '@/lib/utils';
-import { ScrollArea } from '../ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
 
 interface EditProfileDialogProps {
   user: User;
@@ -28,18 +26,45 @@ interface EditProfileDialogProps {
 export function EditProfileDialog({ user, open, onOpenChange, onSave }: EditProfileDialogProps) {
   const [name, setName] = useState(user.name);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl);
+  const [previewAvatar, setPreviewAvatar] = useState(user.avatarUrl);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (open) {
       setName(user.name);
       setAvatarUrl(user.avatarUrl);
+      setPreviewAvatar(user.avatarUrl);
     }
   }, [open, user]);
 
   const handleSave = () => {
-    onSave(name, avatarUrl);
+    onSave(name, previewAvatar);
     onOpenChange(false);
   };
+  
+  const handleAvatarClick = () => {
+    fileInputRef.current?.click();
+  }
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+        if (file.size > 2 * 1024 * 1024) { // 2MB limit
+            toast({
+                variant: 'destructive',
+                title: 'Image Too Large',
+                description: 'Please select an image smaller than 2MB.'
+            });
+            return;
+        }
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            setPreviewAvatar(reader.result as string);
+        }
+        reader.readAsDataURL(file);
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -49,36 +74,28 @@ export function EditProfileDialog({ user, open, onOpenChange, onSave }: EditProf
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="flex flex-col items-center gap-4">
-            <Avatar className="h-24 w-24">
-              <AvatarImage src={avatarUrl} alt={name} />
-              <AvatarFallback>{name.charAt(0)}</AvatarFallback>
-            </Avatar>
+            <button onClick={handleAvatarClick} className="rounded-full relative group">
+              <Avatar className="h-24 w-24">
+                <AvatarImage src={previewAvatar} alt={name} />
+                <AvatarFallback>{name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                Change
+              </div>
+            </button>
+            <input 
+                type="file" 
+                ref={fileInputRef} 
+                onChange={handleFileChange}
+                className="hidden"
+                accept="image/png, image/jpeg, image/gif"
+            />
             <div className="grid w-full max-w-sm items-center gap-1.5">
               <Label htmlFor="name">Name</Label>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
           </div>
-          <div>
-            <Label>Avatar</Label>
-            <ScrollArea className="h-48 mt-2">
-                <div className="grid grid-cols-4 gap-4 p-1">
-                {PlaceHolderImages.map((image) => (
-                    <button
-                    key={image.id}
-                    onClick={() => setAvatarUrl(image.imageUrl)}
-                    className={cn(
-                        'rounded-full ring-2 ring-transparent hover:ring-ring transition-all',
-                        avatarUrl === image.imageUrl && 'ring-primary'
-                    )}
-                    >
-                    <Avatar className="h-16 w-16">
-                        <AvatarImage src={image.imageUrl} alt={image.description} />
-                    </Avatar>
-                    </button>
-                ))}
-                </div>
-            </ScrollArea>
-          </div>
+          <Button variant="outline" onClick={handleAvatarClick}>Upload Image</Button>
         </div>
         <DialogFooter>
           <DialogClose asChild>
