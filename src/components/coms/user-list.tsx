@@ -15,10 +15,11 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, MessageSquare, Circle, Hash, ShieldX, UserPlus, UserMinus, Search } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun } from 'lucide-react';
 import { currentUser } from '@/lib/data';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { useTheme } from "next-themes"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +55,7 @@ const getStatusColor = (status: User['status']) => {
 };
 
 export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser }: UserListProps) {
+  const { setTheme, theme } = useTheme()
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
 
@@ -61,9 +63,6 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
     <div className="flex h-full flex-col">
       <SidebarHeader className="flex items-center justify-between p-4">
         <div className="flex items-center gap-2">
-            <div className="bg-primary/20 text-primary p-2 rounded-lg">
-                <MessageSquare className="h-6 w-6" />
-            </div>
             <h1 className="text-xl font-bold font-headline">COMS</h1>
         </div>
         <div className="md:hidden">
@@ -197,6 +196,10 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
           <DropdownMenuContent className="w-56 mb-2">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>
+              {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+              <span>Toggle Theme</span>
+            </DropdownMenuItem>
             <DropdownMenuItem>Edit Profile</DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuSeparator />
