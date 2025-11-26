@@ -34,7 +34,7 @@ export default function ChatLayout() {
     if (inVoiceChat) {
       interval = setInterval(() => {
         setVoiceChatUsers(currentUsers => {
-          const otherUsers = initialUsers.filter(u => u.id !== currentUser.id && friends.includes(u.id));
+          const otherUsers = initialUsers.filter(u => u.id !== currentUser.id && initialFriends.includes(u.id));
           if (Math.random() > 0.7 && currentUsers.length > 1) {
             // Randomly remove a user
             const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
