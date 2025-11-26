@@ -173,33 +173,35 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-2">
+      <SidebarFooter className="border-t p-2 flex items-center gap-2">
+        <Button variant="ghost" className="w-full justify-start h-auto p-2 flex-1">
+          <div className="flex items-center gap-3 w-full">
+            <div className="relative">
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
+                <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
+              </Avatar>
+              <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
+            </div>
+            <div className="flex-1 text-left overflow-hidden">
+              <p className="font-semibold truncate">{currentUser.name}</p>
+              <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
+            </div>
+          </div>
+        </Button>
+        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+            {theme === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            <span className="sr-only">Toggle Theme</span>
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="w-full justify-start h-auto p-2">
-              <div className="flex items-center gap-3 w-full">
-                <div className="relative">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={currentUser.avatarUrl} alt={currentUser.name} />
-                    <AvatarFallback>{currentUser.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
-                </div>
-                <div className="flex-1 text-left overflow-hidden">
-                  <p className="font-semibold truncate">{currentUser.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
-                </div>
-                <MoreHorizontal className="h-5 w-5 text-muted-foreground ml-auto" />
-              </div>
+            <Button variant="ghost" size="icon" className="h-9 w-9">
+                <MoreHorizontal className="h-5 w-5 text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-56 mb-2">
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setTheme(theme === "dark" ? "light" : "dark")}>
-              {theme === "dark" ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
-              <span>Toggle Theme</span>
-            </DropdownMenuItem>
             <DropdownMenuItem>Edit Profile</DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuSeparator />
