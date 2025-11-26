@@ -24,13 +24,21 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
     const [isMuted, setIsMuted] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
+    const [userMutes, setUserMutes] = useState<Record<string, boolean>>({});
 
     const handleVolumeChange = (userId: string, volume: number[]) => {
         setUserVolumes(prev => ({ ...prev, [userId]: volume[0] }));
+        if (volume[0] > 0 && userMutes[userId]) {
+            setUserMutes(prev => ({...prev, [userId]: false}));
+        }
     };
 
     const handleMasterVolumeChange = (volume: number[]) => {
       setMasterVolume(volume[0]);
+    }
+
+    const toggleUserMute = (userId: string) => {
+        setUserMutes(prev => ({...prev, [userId]: !prev[userId]}));
     }
 
   return (
@@ -40,7 +48,9 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
         <p className="text-xs text-muted-foreground">general</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
-        {users.map(user => (
+        {users.map(user => {
+            const isUserMuted = userMutes[user.id];
+            return (
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
                 <Button variant="ghost" className="w-full h-auto justify-start p-2">
@@ -50,7 +60,18 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                         <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <span className="font-medium flex-1 text-left">{user.name}</span>
-                        <Volume2 className="h-4 w-4 text-muted-foreground" />
+                        <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-6 w-6" 
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                toggleUserMute(user.id)
+                            }}
+                        >
+                           {isUserMuted || userVolumes[user.id] === 0 ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
+                           <span className="sr-only">{isUserMuted ? 'Unmute' : 'Mute'}</span>
+                        </Button>
                     </div>
                 </Button>
              </DropdownMenuTrigger>
@@ -58,7 +79,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                 <div className="p-2">
                     <label className="text-sm font-medium">User Volume</label>
                     <Slider
-                        defaultValue={[userVolumes[user.id] ?? 100]}
+                        value={[isUserMuted ? 0 : userVolumes[user.id] ?? 100]}
                         max={100}
                         step={1}
                         onValueChange={(vol) => handleVolumeChange(user.id, vol)}
@@ -68,7 +89,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                 </div>
              </DropdownMenuContent>
           </DropdownMenu>
-        ))}
+        )})}
       </div>
       <Separator />
       <div className="space-y-4 p-4">
