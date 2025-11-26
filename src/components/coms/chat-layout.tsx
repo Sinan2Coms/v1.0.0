@@ -19,6 +19,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { SettingsDialog } from './settings-dialog';
+
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -35,6 +37,7 @@ export default function ChatLayout() {
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
   const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (inVoiceChat) {
@@ -155,8 +158,14 @@ export default function ChatLayout() {
             }
           } else {
             // User is adding a reaction
-            const uniqueReactionCount = Object.keys(reactions).length;
-            if (uniqueReactionCount >= 9 && !reactions[emoji]) {
+            const uniqueReactionCount = Object.keys(reactions).reduce((acc, currentEmoji) => {
+                if(!reactions[currentEmoji].includes(currentUser.id)) {
+                    return acc + 1;
+                }
+                return acc;
+            }, 0);
+
+            if (Object.keys(reactions).length >= 9 && !reactions[emoji]) {
                 setShowReactionLimitAlert(true);
                 return message;
             }
@@ -196,6 +205,7 @@ export default function ChatLayout() {
           onBlockUser={handleBlockUser}
           language={language}
           setLanguage={setLanguage}
+          onOpenSettings={() => setIsSettingsOpen(true)}
           t={t}
         />
       </Sidebar>
@@ -234,6 +244,11 @@ export default function ChatLayout() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <SettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        t={t}
+      />
     </SidebarProvider>
   );
 }

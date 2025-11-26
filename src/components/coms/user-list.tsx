@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -46,6 +47,7 @@ type UserListProps = {
   onBlockUser: (user: User) => void;
   language: string;
   setLanguage: (lang: string) => void;
+  onOpenSettings: () => void;
   t: typeof translations['en'];
 };
 
@@ -62,7 +64,7 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-export function UserList({ currentUser, onUpdateProfile, users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, t }: UserListProps) {
+export function UserList({ currentUser, onUpdateProfile, users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, onOpenSettings, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
@@ -246,7 +248,7 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                         <Edit className="mr-2 h-4 w-4" />
                         <span>{t.editProfile}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem>{t.settings}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={onOpenSettings}>{t.settings}</DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-destructive">{t.logOut}</DropdownMenuItem>
                   </DropdownMenuContent>
