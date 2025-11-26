@@ -121,7 +121,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
 
         <SidebarGroup>
           <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
-            <div className="p-2 pt-0">
+            <div className="px-2 pt-0 pb-2">
                 <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input placeholder={t.search} className="pl-9 bg-background h-8" value={friendSearch} onChange={(e) => setFriendSearch(e.target.value)} />
