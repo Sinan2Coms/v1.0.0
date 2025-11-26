@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -33,6 +33,9 @@ import {
 import { Input } from '../ui/input';
 import { translations } from '@/lib/translations';
 import { EditProfileDialog } from './edit-profile-dialog';
+import { useAuth } from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 
 type UserListProps = {
@@ -69,6 +72,8 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
   const [mounted, setMounted] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const auth = useAuth();
+  const router = useRouter();
   
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
@@ -80,6 +85,11 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  }
 
 
   return (
@@ -250,7 +260,10 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                     </DropdownMenuItem>
                     <DropdownMenuItem onSelect={onOpenSettings}>{t.settings}</DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-destructive">{t.logOut}</DropdownMenuItem>
+                    <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
+                        <LogOut className="mr-2 h-4 w-4" />
+                        <span>{t.logOut}</span>
+                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
             </div>
