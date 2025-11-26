@@ -93,7 +93,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
             <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={onBlockUser}>
                     <ShieldX className="mr-2 h-4 w-4" />
-                    <span>{isBlocked ? t.unblock : t.block} User</span>
+                    <span>{isBlocked ? t.unblockUser : t.blockUser}</span>
                 </DropdownMenuItem>
             </DropdownMenuContent>
            </DropdownMenu>
