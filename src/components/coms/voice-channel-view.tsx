@@ -8,6 +8,12 @@ import { Separator } from '../ui/separator';
 import { Slider } from "@/components/ui/slider"
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 type VoiceChannelViewProps = {
   users: User[];
@@ -33,32 +39,43 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
         <h2 className="font-semibold">Voice Connected</h2>
         <p className="text-xs text-muted-foreground">general</p>
       </header>
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {users.map(user => (
-          <div key={user.id} className="space-y-2">
-            <div className="flex items-center gap-3">
-                <Avatar className="h-8 w-8">
-                <AvatarImage src={user.avatarUrl} alt={user.name} />
-                <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <span className="font-medium">{user.name}</span>
-            </div>
-            <Slider
-                defaultValue={[userVolumes[user.id] ?? 100]}
-                max={100}
-                step={1}
-                onValueChange={(vol) => handleVolumeChange(user.id, vol)}
-                disabled={isMuted}
-            />
-          </div>
+          <DropdownMenu key={user.id}>
+             <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="w-full h-auto justify-start p-2">
+                    <div className="flex items-center gap-3">
+                        <Avatar className="h-8 w-8">
+                        <AvatarImage src={user.avatarUrl} alt={user.name} />
+                        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium flex-1 text-left">{user.name}</span>
+                        <Volume2 className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                </Button>
+             </DropdownMenuTrigger>
+             <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
+                <div className="p-2">
+                    <label className="text-sm font-medium">User Volume</label>
+                    <Slider
+                        defaultValue={[userVolumes[user.id] ?? 100]}
+                        max={100}
+                        step={1}
+                        onValueChange={(vol) => handleVolumeChange(user.id, vol)}
+                        disabled={isMuted}
+                        className="w-full"
+                    />
+                </div>
+             </DropdownMenuContent>
+          </DropdownMenu>
         ))}
       </div>
       <Separator />
       <div className="space-y-4 p-4">
          <div className="flex items-center gap-2">
-            {masterVolume === 0 ? <VolumeX className="h-5 w-5 text-muted-foreground" /> : <Volume2 className="h-5 w-5 text-muted-foreground" />}
+            {masterVolume === 0 || isMuted ? <VolumeX className="h-5 w-5 text-muted-foreground" /> : <Volume2 className="h-5 w-5 text-muted-foreground" />}
             <Slider
-                defaultValue={[masterVolume]}
+                value={[isMuted ? 0 : masterVolume]}
                 max={100}
                 step={1}
                 onValueChange={handleMasterVolumeChange}
