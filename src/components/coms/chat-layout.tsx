@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
+import { VoiceChannelView } from './voice-channel-view';
 import { users as initialUsers, channels as initialChannels, messages as initialMessages, currentUser, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
 import type { Chat, Message, User } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast"
@@ -14,8 +15,50 @@ export default function ChatLayout() {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [blockedUsers, setBlockedUsers] = useState<string[]>(initialBlockedUsers);
 
+  const [inVoiceChat, setInVoiceChat] = useState(false);
+  const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
+
   useEffect(() => {
-    // Set a default selected chat on initial load
+    if (inVoiceChat) {
+      if (!voiceChatUsers.some(u => u.id === currentUser.id)) {
+        setVoiceChatUsers(prev => [...prev, currentUser]);
+      }
+    } else {
+      setVoiceChatUsers(prev => prev.filter(u => u.id !== currentUser.id));
+    }
+  }, [inVoiceChat]);
+
+  // Simulate other users joining/leaving voice chat
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (inVoiceChat) {
+      interval = setInterval(() => {
+        setVoiceChatUsers(currentUsers => {
+          const otherUsers = initialUsers.filter(u => u.id !== currentUser.id && friends.includes(u.id));
+          if (Math.random() > 0.7 && currentUsers.length > 1) {
+            // Randomly remove a user
+            const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
+            return userToRemove ? currentUsers.filter(u => u.id !== userToRemove.id) : currentUsers;
+          } else if (Math.random() > 0.5 && currentUsers.length < otherUsers.length + 1) {
+            // Randomly add a user
+            const usersNotInCall = otherUsers.filter(u => !currentUsers.some(cu => cu.id === u.id));
+            if (usersNotInCall.length > 0) {
+              const userToAdd = usersNotInCall[Math.floor(Math.random() * usersNotInCall.length)];
+              return [...currentUsers, userToAdd];
+            }
+          }
+          return currentUsers;
+        });
+      }, 3000);
+    } else {
+        setVoiceChatUsers([]);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [inVoiceChat]);
+
+  useEffect(() => {
     if (!selectedChat) {
       const firstFriend = initialUsers.find(u => initialFriends.includes(u.id));
       if (firstFriend) {
@@ -24,7 +67,7 @@ export default function ChatLayout() {
         handleSelectChat(initialChannels[0]);
       }
     }
-  }, []); // Empty dependency array ensures this runs only once on mount
+  }, []); 
 
 
   const handleSelectChat = (chat: Chat) => {
@@ -70,6 +113,12 @@ export default function ChatLayout() {
     });
   };
 
+  const handleToggleVoiceChat = () => {
+    if (selectedChat?.id === 'channel-1') {
+      setInVoiceChat(prev => !prev);
+    }
+  };
+
 
   return (
     <SidebarProvider>
@@ -85,13 +134,20 @@ export default function ChatLayout() {
         />
       </Sidebar>
       <SidebarInset>
-        <ChatView
-          chat={selectedChat}
-          messages={messages.filter(m => m.chatId === selectedChat?.id)}
-          onSendMessage={handleSendMessage}
-          onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-          isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
-        />
+        <div className="flex h-full">
+            <ChatView
+              chat={selectedChat}
+              messages={messages.filter(m => m.chatId === selectedChat?.id)}
+              onSendMessage={handleSendMessage}
+              onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+              isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
+              onJoinVoice={selectedChat?.id === 'channel-1' ? handleToggleVoiceChat : undefined}
+              inVoiceChat={inVoiceChat}
+            />
+            {inVoiceChat && selectedChat?.id === 'channel-1' && (
+              <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} />
+            )}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

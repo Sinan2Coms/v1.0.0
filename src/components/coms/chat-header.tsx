@@ -1,8 +1,10 @@
+"use client";
+
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Chat, User } from '@/lib/types';
-import { Phone, Video, MoreVertical, Hash, ShieldX } from 'lucide-react';
+import { Phone, Video, MoreVertical, Hash, ShieldX, Headset } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +18,8 @@ type ChatHeaderProps = {
   chat: Chat;
   onBlockUser?: () => void;
   isBlocked?: boolean;
+  onJoinVoice?: () => void;
+  inVoiceChat?: boolean;
 };
 
 const getStatusInfo = (status: User['status']) => {
@@ -31,10 +35,11 @@ const getStatusInfo = (status: User['status']) => {
   }
 };
 
-export function ChatHeader({ chat, onBlockUser, isBlocked }: ChatHeaderProps) {
+export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceChat }: ChatHeaderProps) {
   const isUser = chat.type !== 'channel';
   const user = isUser ? (chat as User) : null;
   const statusInfo = user ? getStatusInfo(user.status) : null;
+  const isGeneralChannel = chat.id === 'channel-1';
 
   return (
     <header className="flex items-center gap-4 border-b p-4">
@@ -60,6 +65,12 @@ export function ChatHeader({ chat, onBlockUser, isBlocked }: ChatHeaderProps) {
            </div>
         )}
       </div>
+       {isGeneralChannel && onJoinVoice && (
+          <Button onClick={onJoinVoice} variant={inVoiceChat ? "secondary" : "outline"}>
+            <Headset className="h-5 w-5 mr-2" />
+            {inVoiceChat ? 'Voice Connected' : 'Join Voice'}
+          </Button>
+        )}
       {isUser && (
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="rounded-full">
