@@ -63,8 +63,14 @@ const getStatusColor = (status: User['status']) => {
 export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
+  const [friendSearch, setFriendSearch] = useState('');
+  
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
+
+  const filteredFriends = friendUsers.filter(user =>
+    user.name.toLowerCase().includes(friendSearch.toLowerCase())
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -94,12 +100,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
             <SidebarTrigger />
         </div>
       </SidebarHeader>
-      <div className="p-2">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder={t.search} className="pl-9 bg-background" />
-        </div>
-      </div>
+      
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>{t.channels}</SidebarGroupLabel>
@@ -120,8 +121,14 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
 
         <SidebarGroup>
           <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
+            <div className="p-2 pt-0">
+                <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder={t.search} className="pl-9 bg-background h-8" value={friendSearch} onChange={(e) => setFriendSearch(e.target.value)} />
+                </div>
+            </div>
           <SidebarMenu>
-            {friendUsers.map(user => (
+            {filteredFriends.map(user => (
               <SidebarMenuItem key={user.id}>
                 <SidebarMenuButton
                   onClick={() => onSelectChat(user)}
@@ -165,7 +172,7 @@ export function UserList({ users, channels, friends, blockedUsers, selectedChat,
               <SidebarMenuItem key={user.id}>
                 <SidebarMenuButton
                   onClick={() => onSelectChat(user)}
-                  isActive={selectedChat?.id === user.id}
+                  isActive-={selectedChat?.id === user.id}
                 >
                   <div className="relative">
                     <Avatar className="h-6 w-6">
