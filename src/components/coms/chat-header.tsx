@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from '../ui/sidebar';
+import { translations } from '@/lib/translations';
 
 
 type ChatHeaderProps = {
@@ -20,6 +21,7 @@ type ChatHeaderProps = {
   isBlocked?: boolean;
   onJoinVoice?: () => void;
   inVoiceChat?: boolean;
+  t: typeof translations['en'];
 };
 
 const getStatusInfo = (status: User['status']) => {
@@ -35,7 +37,7 @@ const getStatusInfo = (status: User['status']) => {
   }
 };
 
-export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceChat }: ChatHeaderProps) {
+export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t }: ChatHeaderProps) {
   const isUser = chat.type !== 'channel';
   const user = isUser ? (chat as User) : null;
   const statusInfo = user ? getStatusInfo(user.status) : null;
@@ -68,7 +70,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
        {isGeneralChannel && onJoinVoice && (
           <Button onClick={onJoinVoice} variant={inVoiceChat ? "secondary" : "outline"}>
             <Headset className="h-5 w-5 mr-2" />
-            {inVoiceChat ? 'Voice Connected' : 'Join Voice'}
+            {inVoiceChat ? t.voiceConnected : t.joinVoice}
           </Button>
         )}
       {isUser && (
@@ -91,7 +93,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
             <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={onBlockUser}>
                     <ShieldX className="mr-2 h-4 w-4" />
-                    <span>{isBlocked ? 'Unblock' : 'Block'} User</span>
+                    <span>{isBlocked ? t.unblock : t.block} User</span>
                 </DropdownMenuItem>
             </DropdownMenuContent>
            </DropdownMenu>

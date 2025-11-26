@@ -5,13 +5,15 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { translations } from '@/lib/translations';
 
 type MessageInputProps = {
   onSendMessage: (content: string) => void;
   disabled?: boolean;
+  t: typeof translations['en'];
 };
 
-export function MessageInput({ onSendMessage, disabled }: MessageInputProps) {
+export function MessageInput({ onSendMessage, disabled, t }: MessageInputProps) {
   const [content, setContent] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -35,7 +37,7 @@ export function MessageInput({ onSendMessage, disabled }: MessageInputProps) {
         value={content}
         onChange={(e) => setContent(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder={disabled ? "You cannot send messages to a blocked user." : "Type a message..."}
+        placeholder={disabled ? t.blockedMessagePlaceholder : t.messagePlaceholder}
         className="pr-20 min-h-[48px] resize-none"
         rows={1}
         disabled={disabled}

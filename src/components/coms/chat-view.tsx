@@ -6,6 +6,7 @@ import { MessageList } from './message-list';
 import { MessageInput } from './message-input';
 import { MessageSquareText } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { translations } from '@/lib/translations';
 
 type ChatViewProps = {
   chat: Chat | null;
@@ -15,9 +16,10 @@ type ChatViewProps = {
   isBlocked?: boolean;
   onJoinVoice?: () => void;
   inVoiceChat?: boolean;
+  t: typeof translations['en'];
 };
 
-export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked, onJoinVoice, inVoiceChat }: ChatViewProps) {
+export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t }: ChatViewProps) {
   if (!chat) {
     return (
       <div className="flex h-full flex-col items-center justify-center bg-background text-muted-foreground">
@@ -36,12 +38,13 @@ export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked
         isBlocked={isBlocked}
         onJoinVoice={onJoinVoice}
         inVoiceChat={inVoiceChat}
+        t={t}
        />
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         <MessageList messages={messages} />
       </div>
       <div className="border-t p-4">
-        <MessageInput onSendMessage={onSendMessage} disabled={isBlocked} />
+        <MessageInput onSendMessage={onSendMessage} disabled={isBlocked} t={t} />
       </div>
     </div>
   );

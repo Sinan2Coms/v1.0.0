@@ -7,7 +7,8 @@ import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
 import { users as initialUsers, channels as initialChannels, messages as initialMessages, currentUser, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
 import type { Chat, Message, User } from '@/lib/types';
-import { useToast } from "@/hooks/use-toast"
+import { useToast } from "@/hooks/use-toast";
+import { translations } from '@/lib/translations';
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -17,6 +18,9 @@ export default function ChatLayout() {
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
   const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
+  
+  const [language, setLanguage] = useState('en');
+  const t = translations[language as keyof typeof translations];
 
   useEffect(() => {
     if (inVoiceChat) {
@@ -131,6 +135,9 @@ export default function ChatLayout() {
           friends={initialFriends}
           blockedUsers={blockedUsers}
           onBlockUser={handleBlockUser}
+          language={language}
+          setLanguage={setLanguage}
+          t={t}
         />
       </Sidebar>
       <SidebarInset>
@@ -143,9 +150,10 @@ export default function ChatLayout() {
               isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
               onJoinVoice={selectedChat?.id === 'channel-1' ? handleToggleVoiceChat : undefined}
               inVoiceChat={inVoiceChat}
+              t={t}
             />
             {inVoiceChat && selectedChat?.id === 'channel-1' && (
-              <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} />
+              <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} t={t} />
             )}
         </div>
       </SidebarInset>

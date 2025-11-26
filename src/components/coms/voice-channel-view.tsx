@@ -12,14 +12,16 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu";
+import { translations } from '@/lib/translations';
 
 type VoiceChannelViewProps = {
   users: User[];
   onLeave: () => void;
+  t: typeof translations['en'];
 };
 
-export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
+export function VoiceChannelView({ users, onLeave, t }: VoiceChannelViewProps) {
     const [isMuted, setIsMuted] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
@@ -43,7 +45,7 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
   return (
     <div className="flex h-full w-64 flex-col border-l bg-secondary/50">
       <header className="border-b p-4">
-        <h2 className="font-semibold">Voice Connected</h2>
+        <h2 className="font-semibold">{t.voiceConnected}</h2>
         <p className="text-xs text-muted-foreground">general</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
@@ -70,14 +72,14 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                             }}
                         >
                            {isUserMuted || userVolumes[user.id] === 0 ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
-                           <span className="sr-only">{isUserMuted ? 'Unmute' : 'Mute'}</span>
+                           <span className="sr-only">{isUserMuted ? t.unmute : t.mute}</span>
                         </Button>
                     </div>
                 </div>
              </DropdownMenuTrigger>
              <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
                 <div className="p-2">
-                    <label className="text-sm font-medium">User Volume</label>
+                    <label className="text-sm font-medium">{t.userVolume}</label>
                     <Slider
                         value={[isUserMuted ? 0 : userVolumes[user.id] ?? 100]}
                         max={100}
@@ -112,15 +114,15 @@ export function VoiceChannelView({ users, onLeave }: VoiceChannelViewProps) {
                 onClick={() => setIsMuted(prev => !prev)}
             >
                 {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                <span className="sr-only">{isMuted ? 'Unmute' : 'Mute'}</span>
+                <span className="sr-only">{isMuted ? t.unmute : t.mute}</span>
             </Button>
             <Button variant="destructive" size="icon" className="rounded-full" onClick={onLeave}>
                 <PhoneOff className="h-5 w-5" />
-                <span className="sr-only">Leave Call</span>
+                <span className="sr-only">{t.leaveCall}</span>
             </Button>
              <Button variant="secondary" size="icon" className="rounded-full">
                 <Settings className="h-5 w-5" />
-                <span className="sr-only">Settings</span>
+                <span className="sr-only">{t.settings}</span>
             </Button>
          </div>
       </div>

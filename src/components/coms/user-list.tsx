@@ -31,6 +31,7 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu"
 import { Input } from '../ui/input';
+import { translations } from '@/lib/translations';
 
 
 type UserListProps = {
@@ -41,6 +42,9 @@ type UserListProps = {
   selectedChat: Chat | null;
   onSelectChat: (chat: Chat) => void;
   onBlockUser: (user: User) => void;
+  language: string;
+  setLanguage: (lang: string) => void;
+  t: typeof translations['en'];
 };
 
 const getStatusColor = (status: User['status']) => {
@@ -56,45 +60,11 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-const translations = {
-  en: {
-    channels: 'Channels',
-    friends: 'Friends',
-    otherUsers: 'Other Users',
-    search: 'Search',
-    block: 'Block',
-    unblock: 'Unblock',
-    removeFriend: 'Remove Friend',
-    addFriend: 'Add Friend',
-    myAccount: 'My Account',
-    editProfile: 'Edit Profile',
-    settings: 'Settings',
-    logOut: 'Log Out',
-  },
-  tr: {
-    channels: 'Kanallar',
-    friends: 'Arkadaşlar',
-    otherUsers: 'Diğer Kullanıcılar',
-    search: 'Ara',
-    block: 'Engelle',
-    unblock: 'Engeli Kaldır',
-    removeFriend: 'Arkadaşı Sil',
-    addFriend: 'Arkadaş Ekle',
-    myAccount: 'Hesabım',
-    editProfile: 'Profili Düzenle',
-    settings: 'Ayarlar',
-    logOut: 'Oturumu Kapat',
-  },
-};
-
-export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser }: UserListProps) {
+export function UserList({ users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
-  const [language, setLanguage] = useState('en');
   const friendUsers = users.filter(u => friends.includes(u.id));
   const otherUsers = users.filter(u => !friends.includes(u.id));
-  
-  const t = translations[language as keyof typeof translations];
 
   useEffect(() => {
     setMounted(true);
