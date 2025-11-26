@@ -1,3 +1,4 @@
+
 import { User, Channel, Message } from './types';
 
 // This file contains static data and is now mostly deprecated.
@@ -6,8 +7,11 @@ import { User, Channel, Message } from './types';
 
 export const currentUser: User = {
   id: 'user-1',
+  uid: 'user-1',
   name: 'You',
+  displayName: 'You',
   avatarUrl: 'https://picsum.photos/seed/1/200/200',
+  photoURL: 'https://picsum.photos/seed/1/200/200',
   status: 'active',
   statusMessage: 'Building COMS!',
   type: 'user'
@@ -15,13 +19,9 @@ export const currentUser: User = {
 
 export const users: User[] = []; // This will be populated from Firestore
 
-export const channels: Channel[] = [
-  { id: 'channel-1', name: 'general', type: 'channel' },
-  { id: 'channel-2', name: 'random', type: 'channel' },
-  { id: 'channel-3', name: 'dev-team', type: 'channel' },
-];
+export const channels: Channel[] = []; // This will be populated from Firestore
 
-export const friends = ['user-2', 'user-3', 'user-5'];
+export const friends: string[] = []; // This is now deprecated
 
 export let blockedUsers: string[] = ['user-4'];
 

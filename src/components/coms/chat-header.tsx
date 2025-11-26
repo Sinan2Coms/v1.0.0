@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -41,7 +42,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
   const isUser = chat.type !== 'channel';
   const user = isUser ? (chat as User) : null;
   const statusInfo = user ? getStatusInfo(user.status) : null;
-  const isGeneralChannel = chat.id === 'channel-1';
+  const isGeneralChannel = chat.name === 'general';
 
   return (
     <header className="flex items-center gap-4 border-b p-4">
@@ -59,7 +60,7 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
         </div>
       )}
       <div className="flex-1">
-        <h2 className="text-lg font-semibold">{isUser ? user?.displayName : chat.name}</h2>
+        <h2 className="text-lg font-semibold">{chat.name}</h2>
         {isUser && statusInfo && (
            <div className="flex items-center gap-1.5">
              <span className={cn('h-2 w-2 rounded-full', statusInfo.color.replace('text-', 'bg-'))} />

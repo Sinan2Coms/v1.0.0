@@ -6,8 +6,8 @@ import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
-import { channels as initialChannels, messages as initialMessages, friends as initialFriends, blockedUsers as initialBlockedUsers } from '@/lib/data';
-import type { Chat, Message, User } from '@/lib/types';
+import { messages as initialMessages, blockedUsers as initialBlockedUsers } from '@/lib/data';
+import type { Chat, Message, User, Channel } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
 import {
@@ -31,6 +31,7 @@ export default function ChatLayout() {
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
 
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -47,23 +48,27 @@ export default function ChatLayout() {
   useEffect(() => {
     if (!firestore || !authUser) return;
 
-    // Fetch current user's profile
     const unsubCurrentUser = onSnapshot(doc(firestore, 'users', authUser.uid), (doc) => {
         if (doc.exists()) {
-            setCurrentUser(doc.data() as User);
+            setCurrentUser({ ...doc.data(), id: doc.id } as User);
         }
     });
 
-    // Fetch all other users
     const usersQuery = query(collection(firestore, 'users'), where('uid', '!=', authUser.uid));
     const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
         const fetchedUsers = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as User));
         setUsers(fetchedUsers);
     });
 
+    const unsubChannels = onSnapshot(collection(firestore, 'channels'), (snapshot) => {
+        const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
+        setChannels(fetchedChannels);
+    });
+
     return () => {
         unsubCurrentUser();
         unsubUsers();
+        unsubChannels();
     };
 
   }, [firestore, authUser]);
@@ -84,7 +89,7 @@ export default function ChatLayout() {
     if (inVoiceChat && currentUser) {
       interval = setInterval(() => {
         setVoiceChatUsers(currentUsers => {
-          const otherUsers = users.filter(u => u.id !== currentUser.id && initialFriends.includes(u.id));
+          const otherUsers = users.filter(u => u.id !== currentUser.id);
           if (Math.random() > 0.7 && currentUsers.length > 1) {
             // Randomly remove a user
             const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
@@ -109,15 +114,14 @@ export default function ChatLayout() {
   }, [inVoiceChat, currentUser, users]);
 
   useEffect(() => {
-    if (!selectedChat && users.length > 0) {
-      const firstFriend = users.find(u => initialFriends.includes(u.id));
-      if (firstFriend) {
-        handleSelectChat(firstFriend);
-      } else if (initialChannels.length > 0) {
-        handleSelectChat(initialChannels[0]);
+    if (!selectedChat) {
+      if (channels.length > 0) {
+        handleSelectChat(channels[0]);
+      } else if (users.length > 0) {
+        handleSelectChat(users[0]);
       }
     }
-  }, [users, selectedChat]); 
+  }, [users, channels, selectedChat]); 
 
 
   const handleSelectChat = (chat: Chat) => {
@@ -164,7 +168,7 @@ export default function ChatLayout() {
   };
 
   const handleToggleVoiceChat = () => {
-    if (selectedChat?.id === 'channel-1') {
+    if (channels.find(c => c.name === 'general')) {
       setInVoiceChat(prev => !prev);
     }
   };
@@ -211,9 +215,9 @@ export default function ChatLayout() {
   
   const handleUpdateProfile = async (newName: string, newAvatarUrl: string) => {
     if (!currentUser || !firestore) return;
-    const userRef = doc(firestore, 'users', currentUser.id);
+    const userRef = doc(firestore, 'users', currentUser.uid);
     try {
-        await setDoc(userRef, { name: newName, avatarUrl: newAvatarUrl }, { merge: true });
+        await setDoc(userRef, { displayName: newName, photoURL: newAvatarUrl }, { merge: true });
         toast({
             title: "Profile Updated",
             description: "Your profile has been successfully updated.",
@@ -246,8 +250,7 @@ export default function ChatLayout() {
           onSelectChat={handleSelectChat}
           selectedChat={selectedChat}
           users={users}
-          channels={initialChannels}
-          friends={initialFriends}
+          channels={channels}
           blockedUsers={blockedUsers}
           onBlockUser={handleBlockUser}
           language={language}
@@ -264,14 +267,14 @@ export default function ChatLayout() {
               onSendMessage={handleSendMessage}
               onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
               isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
-              onJoinVoice={selectedChat?.id === 'channel-1' ? handleToggleVoiceChat : undefined}
+              onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
               inVoiceChat={inVoiceChat}
               t={t}
               onReaction={handleReaction}
               allUsers={[currentUser, ...users]}
-              currentUserId={currentUser.id}
+              currentUserId={currentUser.uid}
             />
-            {inVoiceChat && selectedChat?.id === 'channel-1' && (
+            {inVoiceChat && channels.some(c => c.name === 'general') && (
               <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} t={t} />
             )}
         </div>

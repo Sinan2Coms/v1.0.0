@@ -1,13 +1,14 @@
+
 export type User = {
   id: string;
   uid: string;
-  name: string;
   displayName: string;
-  avatarUrl: string;
   photoURL: string;
   status: 'active' | 'away' | 'offline';
   statusMessage?: string;
   type?: 'user';
+  name: string; // Legacy, will be removed
+  avatarUrl: string; // Legacy, will be removed
 };
 
 export type Channel = {

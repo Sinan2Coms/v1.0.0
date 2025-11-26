@@ -43,7 +43,6 @@ type UserListProps = {
   onUpdateProfile: (name: string, avatarUrl: string) => void;
   users: User[];
   channels: Channel[];
-  friends: string[];
   blockedUsers: string[];
   selectedChat: Chat | null;
   onSelectChat: (chat: Chat) => void;
@@ -67,7 +66,7 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-export function UserList({ currentUser, onUpdateProfile, users, channels, friends, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, onOpenSettings, t }: UserListProps) {
+export function UserList({ currentUser, onUpdateProfile, users, channels, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, onOpenSettings, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
@@ -75,11 +74,8 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
   const auth = useAuth();
   const router = useRouter();
   
-  const friendUsers = users.filter(u => friends.includes(u.id));
-  const otherUsers = users.filter(u => !friends.includes(u.id));
-
-  const filteredFriends = friendUsers.filter(user =>
-    user.name.toLowerCase().includes(friendSearch.toLowerCase())
+  const filteredUsers = users.filter(user =>
+    user.displayName.toLowerCase().includes(friendSearch.toLowerCase())
   );
 
   useEffect(() => {
@@ -136,7 +132,7 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
+          <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
             <div className="px-2 pt-0 pb-2">
                 <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -144,7 +140,7 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                 </div>
             </div>
           <SidebarMenu>
-            {filteredFriends.map(user => (
+            {filteredUsers.map(user => (
               <SidebarMenuItem key={user.id}>
                 <SidebarMenuButton
                   onClick={() => onSelectChat(user)}
@@ -170,10 +166,6 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
                       <ShieldX className="mr-2 h-4 w-4" />
                       <span>{blockedUsers.includes(user.id) ? t.unblock : t.block}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="text-destructive">
-                      <UserMinus className="mr-2 h-4 w-4" />
-                      <span>{t.removeFriend}</span>
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </SidebarMenuItem>
@@ -181,45 +173,6 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, friend
           </SidebarMenu>
         </SidebarGroup>
         
-        <SidebarGroup>
-          <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
-          <SidebarMenu>
-            {otherUsers.map(user => (
-              <SidebarMenuItem key={user.id}>
-                <SidebarMenuButton
-                  onClick={() => onSelectChat(user)}
-                  isActive={selectedChat?.id === user.id}
-                >
-                  <div className="relative">
-                    <Avatar className="h-6 w-6">
-                      <AvatarImage src={user.photoURL} alt={user.displayName} />
-                      <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                     <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
-                  </div>
-                  <span className="truncate">{user.displayName}</span>
-                </SidebarMenuButton>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <SidebarMenuAction>
-                      <MoreHorizontal />
-                    </SidebarMenuAction>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem>
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        <span>{t.addFriend}</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => onBlockUser(user)}>
-                      <ShieldX className="mr-2 h-4 w-4" />
-                      <span>{blockedUsers.includes(user.id) ? t.unblock : t.block}</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t p-2">
         <div className="flex items-center justify-between w-full">

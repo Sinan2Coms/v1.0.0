@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useEffect } from 'react';
@@ -35,11 +36,14 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
 
 
   const findSender = (senderId: string) => {
-    return allUsers.find(u => u.id === senderId);
+    return allUsers.find(u => u.uid === senderId);
   };
 
   const getReactionUsers = (userIds: string[]) => {
-    return userIds.map(id => findSender(id)?.displayName || 'Unknown').join(', ');
+    return userIds.map(id => {
+      if (id === currentUserId) return 'You';
+      return findSender(id)?.displayName || 'Unknown';
+    }).join(', ');
   }
 
   return (
@@ -72,6 +76,7 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
                     : 'bg-secondary text-secondary-foreground rounded-bl-none'
                 )}
               >
+                {!isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
                 <p className="text-sm">{message.content}</p>
                 <p className={cn(
                     "text-xs mt-1",
