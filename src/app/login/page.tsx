@@ -151,7 +151,7 @@ export default function LoginPage() {
         </CardContent>
       </Card>
       <div className="absolute bottom-8 text-center text-sm text-muted-foreground">
-          <p className="shimmer-text">{t.footerTagline}</p>
+          <p>{t.footerTagline}</p>
       </div>
     </div>
   );

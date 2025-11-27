@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, getDoc, deleteField, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
@@ -60,28 +60,11 @@ export default function ChatLayout() {
         setUsers(fetchedUsers);
     });
 
-    const unsubChannels = onSnapshot(collection(firestore, 'channels'), async (snapshot) => {
-        if (snapshot.empty) {
-            // Seed initial channels if none exist
-            const batch = writeBatch(firestore);
-            const defaultChannels = [
-                { id: 'general', name: 'general' },
-                { id: 'random', name: 'random' },
-                { id: 'dev-team', name: 'dev-team' },
-            ];
-            defaultChannels.forEach(channel => {
-                const docRef = doc(firestore, 'channels', channel.id);
-                batch.set(docRef, { name: channel.name, type: 'channel' });
-            });
-            await batch.commit();
-        } else {
-            const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
-            setChannels(fetchedChannels);
-            // If no chat is selected, select the first channel
-            if (!selectedChat && fetchedChannels.length > 0) {
-              // We are not auto-selecting a chat anymore.
-              // setSelectedChat(fetchedChannels[0]);
-            }
+    const unsubChannels = onSnapshot(collection(firestore, 'channels'), (snapshot) => {
+        const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
+        setChannels(fetchedChannels);
+        if (!selectedChat && fetchedChannels.length > 0) {
+            setSelectedChat(fetchedChannels[0]);
         }
     });
 
@@ -91,7 +74,7 @@ export default function ChatLayout() {
         unsubChannels();
     };
 
-  }, [firestore, authUser]);
+  }, [firestore, authUser, selectedChat]);
 
   useEffect(() => {
     if (!firestore || !selectedChat) {
@@ -210,52 +193,9 @@ export default function ChatLayout() {
     }
   };
 
-  const handleReaction = async (messageId: string, emoji: string) => {
-    if(!currentUser || !firestore || !selectedChat) return;
-    
-    const messageRef = doc(firestore, 'chats', selectedChat.id, 'messages', messageId);
-    
-    try {
-        const messageDoc = await getDoc(messageRef);
-        if (!messageDoc.exists()) return;
-
-        const messageData = messageDoc.data();
-        const reactions = messageData.reactions || {};
-        const usersWhoReacted = reactions[emoji] || [];
-        
-        const currentUserHasReacted = usersWhoReacted.includes(currentUser.uid);
-
-        if (currentUserHasReacted) {
-            // User is removing their reaction
-            const updatedUsers = usersWhoReacted.filter((id: string) => id !== currentUser.uid);
-            if (updatedUsers.length === 0) {
-                 await updateDoc(messageRef, {
-                    [`reactions.${emoji}`]: deleteField()
-                });
-            } else {
-                await updateDoc(messageRef, {
-                    [`reactions.${emoji}`]: updatedUsers
-                });
-            }
-        } else {
-            // User is adding a reaction
-            if (Object.keys(reactions).length >= 20 && !reactions[emoji]) {
-                setShowReactionLimitAlert(true);
-                return;
-            }
-            const updatedUsers = [...usersWhoReacted, currentUser.uid];
-            await updateDoc(messageRef, {
-                [`reactions.${emoji}`]: updatedUsers
-            });
-        }
-    } catch (error) {
-        console.error("Error updating reaction: ", error);
-        toast({
-            title: "Reaction Failed",
-            description: "Could not update reaction.",
-            variant: "destructive"
-        });
-    }
+  const handleReaction = (messageId: string, emoji: string) => {
+    // This will be implemented in a future step
+    console.log(`Reacting to message ${messageId} with ${emoji}`);
   };
   
   const handleUpdateProfile = async (newName: string, newAvatarUrl: string) => {

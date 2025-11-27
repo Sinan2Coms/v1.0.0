@@ -99,12 +99,6 @@ body {
       blink-caret .75s step-end infinite;
   }
 
-  .shimmer-text {
-    @apply bg-gradient-to-r from-muted-foreground via-accent to-muted-foreground bg-clip-text text-transparent;
-    background-size: 200% auto;
-    animation: shimmer 3s linear infinite;
-  }
-
   /* The typing effect */
   @keyframes typing {
     from { width: 0 }
@@ -115,11 +109,5 @@ body {
   @keyframes blink-caret {
     from, to { border-color: transparent }
     50% { border-color: hsl(var(--accent)); }
-  }
-
-  @keyframes shimmer {
-    to {
-      background-position: -200% center;
-    }
   }
 }
