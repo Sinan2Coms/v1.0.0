@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { Chat, Message, User } from '@/lib/types';
@@ -25,7 +26,7 @@ type ChatViewProps = {
 export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t, onReaction, allUsers, currentUserId }: ChatViewProps) {
   if (!chat) {
     return (
-      <div className="flex h-full flex-col items-center justify-center bg-background text-muted-foreground">
+      <div className="flex flex-1 h-full flex-col items-center justify-center bg-background text-muted-foreground">
         <MessageSquareText className="h-16 w-16 mb-4" />
         <h2 className="text-2xl font-semibold">Welcome to COMS</h2>
         <p>Select a conversation to start chatting.</p>
