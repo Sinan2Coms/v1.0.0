@@ -16,6 +16,46 @@ export const translations = {
       settings: 'Settings',
       logOut: 'Log Out',
       whatsNew: "What's New",
+      whatsNewTitle: "What's New",
+      whatsNewDescription: "Here’s a summary of the latest updates and improvements.",
+      badgeNew: 'New',
+      badgeFix: 'Fix',
+      badgeUpdate: 'Update',
+      changelog: [
+        {
+          version: '1.7.2',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Added a "What\'s New" changelog to keep you updated on all the latest features and fixes.' },
+            { type: 'update', description: 'Removed the "dev-team" channel from the default list.' },
+          ]
+        },
+        {
+          version: '1.7.1',
+          date: 'July 2024',
+          changes: [
+            { type: 'fix', description: 'Resolved a permissions issue that prevented default channels from being created.' },
+            { type: 'update', description: 'Refined the app startup sequence for better reliability.' },
+          ],
+        },
+        {
+          version: '1.7',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'The welcome screen is now perfectly centered and remains until a chat is selected.' },
+            { type: 'fix', description: 'Improved layout consistency on different screen sizes.' },
+          ],
+        },
+        {
+          version: '1.6',
+          date: 'June 2024',
+          changes: [
+            { type: 'feature', description: 'Implemented real-time messaging for instant communication.' },
+            { type: 'feature', description: 'Added user and channel lists with live status updates.' },
+            { type: 'feature', description: 'User authentication is now fully integrated and secure.' },
+          ],
+        },
+      ],
       joinVoice: 'Join Voice',
       voiceConnected: 'Voice Connected',
       messagePlaceholder: 'Type a message...',
@@ -25,7 +65,7 @@ export const translations = {
       unmute: 'Unmute',
       leaveCall: 'Leave Call',
       reactionLimitTitle: 'Reaction Limit Reached',
-      reactionLimitDesc: 'You can only add up to 9 unique reactions per message.',
+      reactionLimitDesc: 'You can only add up to 20 unique reactions per message.',
       voiceAndVideo: 'Input/Output',
       inputDevice: 'Input Device',
       outputDevice: 'Output Device',
@@ -70,6 +110,46 @@ export const translations = {
       settings: 'Ayarlar',
       logOut: 'Oturumu Kapat',
       whatsNew: 'Yenilikler',
+      whatsNewTitle: 'Yenilikler',
+      whatsNewDescription: "İşte en son güncellemelerin ve iyileştirmelerin bir özeti.",
+      badgeNew: 'Yeni',
+      badgeFix: 'Düzeltme',
+      badgeUpdate: 'Güncelleme',
+      changelog: [
+        {
+          version: '1.7.2',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'En son özellikler ve düzeltmeler hakkında sizi güncel tutmak için bir "Yenilikler" değişiklik günlüğü eklendi.' },
+            { type: 'update', description: '"dev-team" kanalı varsayılan listeden kaldırıldı.' },
+          ]
+        },
+        {
+          version: '1.7.1',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'fix', description: 'Varsayılan kanalların oluşturulmasını engelleyen bir izin sorunu çözüldü.' },
+            { type: 'update', description: 'Daha iyi güvenilirlik için uygulama başlangıç dizisi iyileştirildi.' },
+          ],
+        },
+        {
+          version: '1.7',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Karşılama ekranı artık mükemmel bir şekilde ortalanmış ve bir sohbet seçilene kadar orada kalıyor.' },
+            { type: 'fix', description: 'Farklı ekran boyutlarında düzen tutarlılığı iyileştirildi.' },
+          ],
+        },
+        {
+          version: '1.6',
+          date: 'Haziran 2024',
+          changes: [
+            { type: 'feature', description: 'Anlık iletişim için gerçek zamanlı mesajlaşma uygulandı.' },
+            { type: 'feature', description: 'Canlı durum güncellemeleri ile kullanıcı ve kanal listeleri eklendi.' },
+            { type: 'feature', description: 'Kullanıcı kimlik doğrulaması artık tam entegre ve güvenli.' },
+          ],
+        },
+      ],
       joinVoice: 'Sese Katıl',
       voiceConnected: 'Sesli Sohbettesin',
       messagePlaceholder: 'Bir mesaj yaz...',
@@ -79,7 +159,7 @@ export const translations = {
       unmute: 'Sesi Aç',
       leaveCall: 'Aramadan Ayrıl',
       reactionLimitTitle: 'Tepki Sınırına Ulaşıldı',
-      reactionLimitDesc: 'Mesaj başına en fazla 9 farklı tepki ekleyebilirsiniz.',
+      reactionLimitDesc: 'Mesaj başına en fazla 20 farklı tepki ekleyebilirsiniz.',
       voiceAndVideo: 'Giriş/Çıkış',
       inputDevice: 'Giriş Cihazı',
       outputDevice: 'Çıkış Cihazı',
