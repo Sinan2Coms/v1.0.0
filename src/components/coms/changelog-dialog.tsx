@@ -20,6 +20,14 @@ interface ChangelogDialogProps {
 
 const changelog = [
   {
+    version: '1.7.2',
+    date: 'July 2024',
+    changes: [
+      { type: 'feature', description: 'Added a "What\'s New" changelog to keep you updated on all the latest features and fixes.' },
+      { type: 'update', description: 'Removed the "dev-team" channel from the default list.' },
+    ]
+  },
+  {
     version: '1.7.1',
     date: 'July 2024',
     changes: [
@@ -39,7 +47,7 @@ const changelog = [
     version: '1.6',
     date: 'June 2024',
     changes: [
-      { type: 'feature', description: 'Implemented real-time messaging with Firestore.' },
+      { type: 'feature', description: 'Implemented real-time messaging for instant communication.' },
       { type: 'feature', description: 'Added user and channel lists with live status updates.' },
       { type: 'feature', description: 'User authentication is now fully integrated and secure.' },
     ],
