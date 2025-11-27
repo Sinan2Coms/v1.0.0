@@ -1,3 +1,4 @@
+
 export const translations = {
     en: {
       channels: 'Channels',
@@ -14,6 +15,7 @@ export const translations = {
       editProfile: 'Edit Profile',
       settings: 'Settings',
       logOut: 'Log Out',
+      whatsNew: "What's New",
       joinVoice: 'Join Voice',
       voiceConnected: 'Voice Connected',
       messagePlaceholder: 'Type a message...',
@@ -67,6 +69,7 @@ export const translations = {
       editProfile: 'Profili Düzenle',
       settings: 'Ayarlar',
       logOut: 'Oturumu Kapat',
+      whatsNew: 'Yenilikler',
       joinVoice: 'Sese Katıl',
       voiceConnected: 'Sesli Sohbettesin',
       messagePlaceholder: 'Bir mesaj yaz...',

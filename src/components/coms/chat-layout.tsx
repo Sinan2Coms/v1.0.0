@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
+import { ChangelogDialog } from './changelog-dialog';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -45,6 +46,7 @@ export default function ChatLayout() {
   const t = translations[language as keyof typeof translations];
   const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -308,6 +310,7 @@ export default function ChatLayout() {
           language={language}
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenChangelog={() => setIsChangelogOpen(true)}
           t={t}
         />
       </Sidebar>
@@ -349,6 +352,11 @@ export default function ChatLayout() {
       <SettingsDialog
         open={isSettingsOpen}
         onOpenChange={setIsSettingsOpen}
+        t={t}
+      />
+      <ChangelogDialog
+        open={isChangelogOpen}
+        onOpenChange={setIsChangelogOpen}
         t={t}
       />
     </SidebarProvider>

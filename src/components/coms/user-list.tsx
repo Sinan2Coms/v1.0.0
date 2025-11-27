@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -50,6 +50,7 @@ type UserListProps = {
   language: string;
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
+  onOpenChangelog: () => void;
   t: typeof translations['en'];
 };
 
@@ -66,7 +67,7 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-export function UserList({ currentUser, onUpdateProfile, users, channels, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, onOpenSettings, t }: UserListProps) {
+export function UserList({ currentUser, onUpdateProfile, users, channels, blockedUsers, selectedChat, onSelectChat, onBlockUser, language, setLanguage, onOpenSettings, onOpenChangelog, t }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
   const [friendSearch, setFriendSearch] = useState('');
@@ -211,7 +212,13 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
                         <Edit className="mr-2 h-4 w-4" />
                         <span>{t.editProfile}</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={onOpenSettings}>{t.settings}</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={onOpenSettings}>
+                        {t.settings}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={onOpenChangelog}>
+                      <Gift className="mr-2 h-4 w-4" />
+                      <span>{t.whatsNew}</span>
+                    </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
                         <LogOut className="mr-2 h-4 w-4" />
