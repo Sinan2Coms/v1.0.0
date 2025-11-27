@@ -136,13 +136,14 @@ export default function ChatLayout() {
     });
 
     const typingDocRef = doc(firestore, 'typing', selectedChat.id);
-    const unsubTyping = onSnapshot(typingDocRef, (doc) => {
+    const unsubTyping = onSnapshot(typingDocRef, 
+      (doc) => {
         const typingData = doc.data() as TypingStatus | undefined;
         if (typingData) {
             const now = Date.now();
             const typingUids = Object.keys(typingData).filter(uid => {
                 if (uid === authUser?.uid) return false;
-                const timestamp = typingData[uid]?.toDate();
+                const timestamp = (typingData[uid] as any)?.toDate();
                 return timestamp && (now - timestamp.getTime()) < 5000;
             });
             const typingUserObjects = users.filter(u => typingUids.includes(u.uid));
@@ -150,6 +151,13 @@ export default function ChatLayout() {
         } else {
             setTypingUsers([]);
         }
+    },
+    async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: `typing/${selectedChat.id}`,
+            operation: 'get',
+        });
+        errorEmitter.emit('permission-error', permissionError);
     });
 
     return () => {
@@ -220,7 +228,14 @@ export default function ChatLayout() {
   const stopTyping = useCallback(() => {
     if (!selectedChat || !currentUser || !firestore) return;
     const typingDocRef = doc(firestore, 'typing', selectedChat.id);
-    updateDoc(typingDocRef, { [currentUser.uid]: deleteField() }).catch(e => {}); // Silently fail
+    updateDoc(typingDocRef, { [currentUser.uid]: deleteField() }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: `typing/${selectedChat.id}`,
+            operation: 'update',
+            requestResourceData: { [currentUser.uid]: null }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   }, [selectedChat, currentUser, firestore]);
 
   const handleSendMessage = async (content: string) => {
@@ -250,8 +265,16 @@ export default function ChatLayout() {
     if (!selectedChat || !currentUser || !firestore) return;
 
     const typingDocRef = doc(firestore, 'typing', selectedChat.id);
-    setDoc(typingDocRef, { [currentUser.uid]: serverTimestamp() }, { merge: true })
-      .catch(e => {}); // Silently fail
+    const payload = { [currentUser.uid]: serverTimestamp() };
+    setDoc(typingDocRef, payload, { merge: true })
+      .catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: `typing/${selectedChat.id}`,
+            operation: 'update',
+            requestResourceData: payload
+        });
+        errorEmitter.emit('permission-error', permissionError);
+      });
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(stopTyping, 3000);
@@ -452,3 +475,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
