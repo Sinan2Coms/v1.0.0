@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
@@ -61,8 +61,22 @@ export default function ChatLayout() {
     });
 
     const unsubChannels = onSnapshot(collection(firestore, 'channels'), (snapshot) => {
-        const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
+        const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id, type: 'channel' } as Channel));
         setChannels(fetchedChannels);
+
+        if (snapshot.empty) {
+            const batch = writeBatch(firestore);
+            const defaultChannels = [
+                { id: 'general', name: 'general' },
+                { id: 'random', name: 'random' },
+                { id: 'dev-team', name: 'dev-team' },
+            ];
+            defaultChannels.forEach(channel => {
+                const docRef = doc(firestore, 'channels', channel.id);
+                batch.set(docRef, { name: channel.name });
+            });
+            batch.commit();
+        }
     });
 
     return () => {
@@ -192,20 +206,18 @@ export default function ChatLayout() {
 
   const handleReaction = async (messageId: string, emoji: string) => {
     if (!selectedChat || !currentUser || !firestore) return;
-
+  
     const messageRef = doc(firestore, 'chats', selectedChat.id, 'messages', messageId);
     
-    // Find the specific message from the local state to check its reactions
     const message = messages.find(m => m.id === messageId);
     if (!message) return;
-
+  
     const currentReactions = message.reactions || {};
     const userList = currentReactions[emoji] || [];
     
     let newReactions = { ...currentReactions };
-
+  
     if (userList.includes(currentUser.uid)) {
-        // User is removing their reaction
         const updatedUserList = userList.filter(uid => uid !== currentUser.uid);
         if (updatedUserList.length > 0) {
             newReactions[emoji] = updatedUserList;
@@ -213,14 +225,13 @@ export default function ChatLayout() {
             delete newReactions[emoji];
         }
     } else {
-        // User is adding a reaction
         if (!Object.keys(newReactions).includes(emoji) && Object.keys(newReactions).length >= 20) {
             setShowReactionLimitAlert(true);
             return;
         }
         newReactions[emoji] = [...userList, currentUser.uid];
     }
-
+  
     await updateDoc(messageRef, { reactions: newReactions });
   };
   
