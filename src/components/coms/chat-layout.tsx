@@ -77,6 +77,11 @@ export default function ChatLayout() {
         } else {
             const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
             setChannels(fetchedChannels);
+            // If no chat is selected, select the first channel
+            if (!selectedChat && fetchedChannels.length > 0) {
+              // We are not auto-selecting a chat anymore.
+              // setSelectedChat(fetchedChannels[0]);
+            }
         }
     });
 
@@ -155,16 +160,6 @@ export default function ChatLayout() {
       if (interval) clearInterval(interval);
     };
   }, [inVoiceChat, currentUser, users]);
-
-  useEffect(() => {
-    if (!selectedChat) {
-      if (channels.length > 0) {
-        handleSelectChat(channels[0]);
-      } else if (users.length > 0) {
-        handleSelectChat(users[0]);
-      }
-    }
-  }, [users, channels, selectedChat]); 
 
 
   const handleSelectChat = (chat: Chat) => {
