@@ -8,16 +8,19 @@ service cloud.firestore {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
     
-    // Authenticated users can read channels. Writing channels is restricted.
+    // Authenticated users can read and create channels.
     match /channels/{channelId} {
         allow read: if request.auth != null;
-        allow write: if false; // Or more specific rules for admins
+        allow create: if request.auth != null;
+        allow update, delete: if false; // Or more specific rules for admins
     }
 
     // Authenticated users can read and write messages.
+    // Reactions are updates, so we need to allow updates.
     match /chats/{chatId}/messages/{messageId} {
         allow read, create: if request.auth != null;
-        allow update, delete: if false; // Or specific rules for moderation
+        allow update: if request.auth != null;
+        allow delete: if false; // Or specific rules for moderation
     }
   }
 }
