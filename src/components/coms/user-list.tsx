@@ -141,10 +141,10 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
             </div>
           <SidebarMenu>
             {filteredUsers.map(user => (
-              <SidebarMenuItem key={user.id}>
+              <SidebarMenuItem key={user.uid}>
                 <SidebarMenuButton
                   onClick={() => onSelectChat(user)}
-                  isActive={selectedChat?.id === user.id}
+                  isActive={selectedChat?.id === user.uid}
                 >
                   <div className="relative">
                     <Avatar className="h-6 w-6">
@@ -164,7 +164,7 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
                   <DropdownMenuContent>
                     <DropdownMenuItem onSelect={() => onBlockUser(user)}>
                       <ShieldX className="mr-2 h-4 w-4" />
-                      <span>{blockedUsers.includes(user.id) ? t.unblock : t.block}</span>
+                      <span>{blockedUsers.includes(user.uid) ? t.unblock : t.block}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

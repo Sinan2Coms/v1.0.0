@@ -22,7 +22,7 @@ export type Message = {
   chatId: string; // Corresponds to user.id or channel.id
   senderId: string; // Corresponds to user.id
   content: string;
-  timestamp: string | Date | Timestamp;
+  timestamp: Timestamp;
   reactions?: { [emoji: string]: string[] };
 };
 

@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, getDoc, deleteField } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, getDoc, deleteField, writeBatch } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
@@ -60,9 +60,24 @@ export default function ChatLayout() {
         setUsers(fetchedUsers);
     });
 
-    const unsubChannels = onSnapshot(collection(firestore, 'channels'), (snapshot) => {
-        const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
-        setChannels(fetchedChannels);
+    const unsubChannels = onSnapshot(collection(firestore, 'channels'), async (snapshot) => {
+        if (snapshot.empty) {
+            // Seed initial channels if none exist
+            const batch = writeBatch(firestore);
+            const defaultChannels = [
+                { id: 'general', name: 'general' },
+                { id: 'random', name: 'random' },
+                { id: 'dev-team', name: 'dev-team' },
+            ];
+            defaultChannels.forEach(channel => {
+                const docRef = doc(firestore, 'channels', channel.id);
+                batch.set(docRef, { name: channel.name, type: 'channel' });
+            });
+            await batch.commit();
+        } else {
+            const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Channel));
+            setChannels(fetchedChannels);
+        }
     });
 
     return () => {
@@ -90,7 +105,7 @@ export default function ChatLayout() {
             return { 
                 ...data,
                 id: doc.id,
-                timestamp: data.timestamp?.toDate() ?? new Date()
+                timestamp: data.timestamp
             } as Message;
         });
         setMessages(fetchedMessages);
