@@ -6,7 +6,6 @@ import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
-import { messages as initialMessages, blockedUsers as initialBlockedUsers } from '@/lib/data';
 import type { Chat, Message, User, Channel } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -22,6 +21,8 @@ import {
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch } from 'firebase/firestore';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 export default function ChatLayout() {
@@ -35,7 +36,7 @@ export default function ChatLayout() {
 
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [blockedUsers, setBlockedUsers] = useState<string[]>(initialBlockedUsers);
+  const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
   const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
@@ -75,7 +76,14 @@ export default function ChatLayout() {
                 const docRef = doc(firestore, 'channels', channel.id);
                 batch.set(docRef, { name: channel.name });
             });
-            batch.commit();
+            batch.commit().catch(async (serverError) => {
+                const permissionError = new FirestorePermissionError({
+                    path: '/channels/{channelId}',
+                    operation: 'create',
+                    requestResourceData: {name: 'general'},
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            });
         }
     });
 
@@ -174,11 +182,18 @@ export default function ChatLayout() {
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
 
-    await addDoc(messagesCollection, {
+    addDoc(messagesCollection, {
         senderId: currentUser.uid,
         content,
         timestamp: serverTimestamp(),
         reactions: {}
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: `chats/${selectedChat.id}/messages/{messageId}`,
+            operation: 'create',
+            requestResourceData: {senderId: currentUser.uid, content, timestamp: new Date(), reactions: {}}
+        });
+        errorEmitter.emit('permission-error', permissionError);
     });
   };
   
@@ -232,7 +247,14 @@ export default function ChatLayout() {
         newReactions[emoji] = [...userList, currentUser.uid];
     }
   
-    await updateDoc(messageRef, { reactions: newReactions });
+    updateDoc(messageRef, { reactions: newReactions }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: `chats/${selectedChat.id}/messages/${messageId}`,
+            operation: 'update',
+            requestResourceData: { reactions: newReactions }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+    });
   };
   
   const handleUpdateProfile = async (newName: string, newAvatarUrl: string) => {
