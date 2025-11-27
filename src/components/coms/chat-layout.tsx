@@ -6,6 +6,7 @@ import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar'
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
+import { ScreenShareView } from './screen-share-view';
 import type { Chat, Message, User, Channel } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -41,6 +42,9 @@ export default function ChatLayout() {
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
   const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
+
+  const [screenShareStream, setScreenShareStream] = useState<MediaStream | null>(null);
+  const [isSharingScreen, setIsSharingScreen] = useState(false);
   
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
@@ -140,6 +144,9 @@ export default function ChatLayout() {
       }
     } else if (currentUser) {
       setVoiceChatUsers(prev => prev.filter(u => u.id !== currentUser.id));
+      if (isSharingScreen) {
+        handleToggleScreenShare();
+      }
     }
   }, [inVoiceChat, currentUser]);
 
@@ -229,6 +236,35 @@ export default function ChatLayout() {
     }
   };
 
+  const handleToggleScreenShare = async () => {
+    if (isSharingScreen) {
+        screenShareStream?.getTracks().forEach(track => track.stop());
+        setScreenShareStream(null);
+        setIsSharingScreen(false);
+    } else {
+        try {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: true,
+                audio: true,
+            });
+            stream.getVideoTracks()[0].addEventListener('ended', () => {
+                setScreenShareStream(null);
+                setIsSharingScreen(false);
+            });
+            setScreenShareStream(stream);
+            setIsSharingScreen(true);
+        } catch (error) {
+            console.error("Error sharing screen: ", error);
+            toast({
+                title: "Screen Share Failed",
+                description: "Could not start screen sharing. Please check permissions.",
+                variant: "destructive"
+            });
+        }
+    }
+  };
+
+
   const handleReaction = async (messageId: string, emoji: string) => {
     if (!selectedChat || !currentUser || !firestore) return;
   
@@ -316,21 +352,30 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <div className="flex h-full">
-            <ChatView
-              chat={selectedChat}
-              messages={messages}
-              onSendMessage={handleSendMessage}
-              onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-              isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
-              onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
-              inVoiceChat={inVoiceChat}
-              t={t}
-              onReaction={handleReaction}
-              allUsers={[currentUser, ...users]}
-              currentUserId={currentUser.uid}
-            />
+            {isSharingScreen && screenShareStream ? (
+                <ScreenShareView stream={screenShareStream} />
+            ) : (
+                <ChatView
+                  chat={selectedChat}
+                  messages={messages}
+                  onSendMessage={handleSendMessage}
+                  onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                  isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
+                  onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
+                  inVoiceChat={inVoiceChat}
+                  t={t}
+                  onReaction={handleReaction}
+                  allUsers={[currentUser, ...users]}
+                  currentUserId={currentUser.uid}
+                />
+            )}
             {inVoiceChat && channels.some(c => c.name === 'general') && (
-              <VoiceChannelView users={voiceChatUsers} onLeave={handleToggleVoiceChat} t={t} />
+              <VoiceChannelView 
+                users={voiceChatUsers} 
+                onLeave={handleToggleVoiceChat} 
+                onToggleScreenShare={handleToggleScreenShare}
+                isSharingScreen={isSharingScreen}
+                t={t} />
             )}
         </div>
       </SidebarInset>

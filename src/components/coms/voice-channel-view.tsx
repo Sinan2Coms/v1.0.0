@@ -4,7 +4,7 @@
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX } from 'lucide-react';
+import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX, ScreenShare } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { Slider } from "@/components/ui/slider"
 import { useState } from 'react';
@@ -19,10 +19,12 @@ import { translations } from '@/lib/translations';
 type VoiceChannelViewProps = {
   users: User[];
   onLeave: () => void;
+  onToggleScreenShare: () => void;
+  isSharingScreen: boolean;
   t: typeof translations['en'];
 };
 
-export function VoiceChannelView({ users, onLeave, t }: VoiceChannelViewProps) {
+export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t }: VoiceChannelViewProps) {
     const [isMuted, setIsMuted] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
@@ -116,6 +118,15 @@ export function VoiceChannelView({ users, onLeave, t }: VoiceChannelViewProps) {
             >
                 {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
                 <span className="sr-only">{isMuted ? t.unmute : t.mute}</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
+              className={cn("rounded-full", isSharingScreen && "bg-primary text-primary-foreground hover:bg-primary/90")}
+              onClick={onToggleScreenShare}
+            >
+              <ScreenShare className="h-5 w-5" />
+              <span className="sr-only">{isSharingScreen ? 'Stop Sharing' : 'Share Screen'}</span>
             </Button>
             <Button variant="destructive" size="icon" className="rounded-full" onClick={onLeave}>
                 <PhoneOff className="h-5 w-5" />
