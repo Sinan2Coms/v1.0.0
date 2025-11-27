@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -61,31 +61,40 @@ export default function ChatLayout() {
         setUsers(fetchedUsers);
     });
 
-    const unsubChannels = onSnapshot(collection(firestore, 'channels'), (snapshot) => {
+    const channelsCollection = collection(firestore, 'channels');
+
+    // Separate read from write. First, check if channels exist.
+    getDocs(channelsCollection).then(snapshot => {
+      if (snapshot.empty) {
+        // If no channels exist, create the default ones.
+        const batch = writeBatch(firestore);
+        const defaultChannels = [
+            { id: 'general', name: 'general' },
+            { id: 'random', name: 'random' },
+            { id: 'dev-team', name: 'dev-team' },
+        ];
+        defaultChannels.forEach(channel => {
+            const docRef = doc(firestore, 'channels', channel.id);
+            batch.set(docRef, { name: channel.name });
+        });
+
+        batch.commit().catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: '/channels/{channelId}',
+                operation: 'create',
+                requestResourceData: {name: 'general'},
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
+      }
+    });
+    
+    // Then, set up the listener for real-time updates.
+    const unsubChannels = onSnapshot(channelsCollection, (snapshot) => {
         const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id, type: 'channel' } as Channel));
         setChannels(fetchedChannels);
-
-        if (snapshot.empty) {
-            const batch = writeBatch(firestore);
-            const defaultChannels = [
-                { id: 'general', name: 'general' },
-                { id: 'random', name: 'random' },
-                { id: 'dev-team', name: 'dev-team' },
-            ];
-            defaultChannels.forEach(channel => {
-                const docRef = doc(firestore, 'channels', channel.id);
-                batch.set(docRef, { name: channel.name });
-            });
-            batch.commit().catch(async (serverError) => {
-                const permissionError = new FirestorePermissionError({
-                    path: '/channels/{channelId}',
-                    operation: 'create',
-                    requestResourceData: {name: 'general'},
-                });
-                errorEmitter.emit('permission-error', permissionError);
-            });
-        }
     });
+
 
     return () => {
         unsubCurrentUser();
