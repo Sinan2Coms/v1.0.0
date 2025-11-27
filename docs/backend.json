@@ -65,7 +65,8 @@
           "format": "date-time"
         },
         "reactions": {
-            "type": "object"
+            "type": "object",
+            "description": "An object where keys are emojis and values are arrays of user UIDs who reacted."
         }
       },
       "required": ["senderId", "content", "timestamp"]

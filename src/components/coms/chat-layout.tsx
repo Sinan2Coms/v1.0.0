@@ -352,7 +352,7 @@ export default function ChatLayout() {
             delete newReactions[emoji];
         }
     } else {
-        if (!Object.keys(newReactions).includes(emoji) && Object.keys(newReactions).length >= 20) {
+        if (!Object.keys(newReactions).includes(emoji) && Object.keys(newReactions).length >= 9) {
             setShowReactionLimitAlert(true);
             return;
         }
