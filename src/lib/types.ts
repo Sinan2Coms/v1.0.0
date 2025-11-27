@@ -21,7 +21,8 @@ export type Message = {
   id: string;
   chatId: string; // Corresponds to user.id or channel.id
   senderId: string; // Corresponds to user.id
-  content: string;
+  content?: string;
+  imageUrl?: string;
   timestamp: Timestamp;
   reactions?: { [emoji: string]: string[] };
 };

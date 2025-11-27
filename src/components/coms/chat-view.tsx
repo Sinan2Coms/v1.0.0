@@ -13,7 +13,7 @@ import { translations } from '@/lib/translations';
 type ChatViewProps = {
   chat: Chat | null;
   messages: Message[];
-  onSendMessage: (content: string) => void;
+  onSendMessage: (content: string, imageFile?: File) => void;
   onTyping: () => void;
   typingUsers: User[];
   onBlockUser?: () => void;

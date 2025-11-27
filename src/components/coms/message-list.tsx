@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { ScrollArea } from '../ui/scroll-area';
 import { format } from 'date-fns';
-
+import Image from 'next/image';
 
 type MessageListProps = {
   messages: Message[];
@@ -85,7 +85,14 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
                 )}
               >
                 {!isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
-                <p className="text-sm">{message.content}</p>
+                
+                {message.imageUrl && (
+                    <div className="relative w-full aspect-video rounded-md mb-2 overflow-hidden">
+                        <Image src={message.imageUrl} alt="Sent image" layout="fill" objectFit="cover" />
+                    </div>
+                )}
+                {message.content && <p className="text-sm">{message.content}</p>}
+
                 <p className={cn(
                     "text-xs mt-1",
                     isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"

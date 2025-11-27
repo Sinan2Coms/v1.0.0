@@ -60,6 +60,11 @@
         "content": {
           "type": "string"
         },
+        "imageUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "URL of an image attached to the message."
+        },
         "timestamp": {
           "type": "string",
           "format": "date-time"
@@ -69,7 +74,7 @@
             "description": "An object where keys are emojis and values are arrays of user UIDs who reacted."
         }
       },
-      "required": ["senderId", "content", "timestamp"]
+      "required": ["senderId", "timestamp"]
     },
     "TypingStatus": {
         "title": "Typing Status",

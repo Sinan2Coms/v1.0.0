@@ -23,6 +23,7 @@ import { SettingsDialog } from './settings-dialog';
 import { ChangelogDialog } from './changelog-dialog';
 import { useFirestore, useUser } from '@/firebase';
 import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -31,6 +32,7 @@ export default function ChatLayout() {
   const { toast } = useToast();
   const { user: authUser } = useUser();
   const firestore = useFirestore();
+  const storage = getStorage();
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -238,24 +240,48 @@ export default function ChatLayout() {
     });
   }, [selectedChat, currentUser, firestore]);
 
-  const handleSendMessage = async (content: string) => {
+  const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
-
+    
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    stopTyping();
+    if (content) stopTyping();
+
+    let imageUrl = '';
+    if (imageFile) {
+        toast({ title: "Uploading image..." });
+        const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
+        try {
+            const snapshot = await uploadBytes(storageRef, imageFile);
+            imageUrl = await getDownloadURL(snapshot.ref);
+            toast({ title: "Image uploaded!", variant: 'default' });
+        } catch (error) {
+            console.error("Error uploading image:", error);
+            toast({
+                title: "Image upload failed",
+                description: "Could not upload your image. Please try again.",
+                variant: "destructive",
+            });
+            return;
+        }
+    }
+
+    if (!content && !imageUrl) return;
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
-
-    addDoc(messagesCollection, {
+    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
         senderId: currentUser.uid,
-        content,
         timestamp: serverTimestamp(),
         reactions: {}
-    }).catch(async (serverError) => {
+    };
+
+    if (content) messageData.content = content;
+    if (imageUrl) messageData.imageUrl = imageUrl;
+
+    addDoc(messagesCollection, messageData).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: `chats/${selectedChat.id}/messages/{messageId}`,
             operation: 'create',
-            requestResourceData: {senderId: currentUser.uid, content, timestamp: new Date(), reactions: {}}
+            requestResourceData: messageData
         });
         errorEmitter.emit('permission-error', permissionError);
     });
