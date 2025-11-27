@@ -242,18 +242,16 @@ export default function ChatLayout() {
 
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
-    
+
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (content) stopTyping();
 
     let imageUrl = '';
     if (imageFile) {
-        toast({ title: "Uploading image..." });
         const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
         try {
             const snapshot = await uploadBytes(storageRef, imageFile);
             imageUrl = await getDownloadURL(snapshot.ref);
-            toast({ title: "Image uploaded!", variant: 'default' });
         } catch (error) {
             console.error("Error uploading image:", error);
             toast({
@@ -261,7 +259,7 @@ export default function ChatLayout() {
                 description: "Could not upload your image. Please try again.",
                 variant: "destructive",
             });
-            return;
+            throw error; // Re-throw error to be caught by the caller in MessageInput
         }
     }
 
