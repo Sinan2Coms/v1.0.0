@@ -8,8 +8,7 @@ export type User = {
   status: 'active' | 'away' | 'offline';
   statusMessage?: string;
   type?: 'user';
-  name: string; // Legacy, will be removed
-  avatarUrl: string; // Legacy, will be removed
+  name: string; // Kept for wider compatibility, but prefer displayName
 };
 
 export type Channel = {

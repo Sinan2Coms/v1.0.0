@@ -10,7 +10,6 @@ export const currentUser: User = {
   uid: 'user-1',
   name: 'You',
   displayName: 'You',
-  avatarUrl: 'https://picsum.photos/seed/1/200/200',
   photoURL: 'https://picsum.photos/seed/1/200/200',
   status: 'active',
   statusMessage: 'Building COMS!',

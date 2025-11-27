@@ -58,7 +58,9 @@ export default function RegisterPage() {
         uid: user.uid,
         displayName: `${firstName} ${lastName}`,
         email: user.email,
-        photoURL: user.photoURL
+        photoURL: user.photoURL,
+        status: 'active',
+        statusMessage: 'Ready to chat!'
       });
       router.push('/');
     } catch (error: any) {
@@ -79,7 +81,9 @@ export default function RegisterPage() {
         uid: user.uid,
         displayName: user.displayName,
         email: user.email,
-        photoURL: user.photoURL
+        photoURL: user.photoURL,
+        status: 'active',
+        statusMessage: 'Ready to chat!'
       }, { merge: true });
       router.push('/');
     } catch (error: any) {
