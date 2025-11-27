@@ -169,7 +169,7 @@ export default function RegisterPage() {
         </CardContent>
       </Card>
       <div className="absolute bottom-8 text-center text-sm text-muted-foreground">
-          <p>{t.footerTagline}</p>
+          <p className="shimmer-text">{t.footerTagline}</p>
       </div>
     </div>
   );
