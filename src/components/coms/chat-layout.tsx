@@ -71,7 +71,6 @@ export default function ChatLayout() {
         const defaultChannels = [
             { id: 'general', name: 'general' },
             { id: 'random', name: 'random' },
-            { id: 'dev-team', name: 'dev-team' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
