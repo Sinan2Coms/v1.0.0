@@ -246,12 +246,17 @@ export default function ChatLayout() {
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (content) stopTyping();
 
-    let imageUrl = '';
+    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+        senderId: currentUser.uid,
+        timestamp: serverTimestamp(),
+        reactions: {}
+    };
+
     if (imageFile) {
         const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
         try {
             const snapshot = await uploadBytes(storageRef, imageFile);
-            imageUrl = await getDownloadURL(snapshot.ref);
+            messageData.imageUrl = await getDownloadURL(snapshot.ref);
         } catch (error) {
             console.error("Error uploading image:", error);
             toast({
@@ -259,22 +264,17 @@ export default function ChatLayout() {
                 description: "Could not upload your image. Please try again.",
                 variant: "destructive",
             });
-            throw error; // Re-throw error to be caught by the caller in MessageInput
+            return;
         }
     }
 
-    if (!content && !imageUrl) return;
+    if (content) {
+        messageData.content = content;
+    }
+
+    if (!messageData.content && !messageData.imageUrl) return;
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
-    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-        senderId: currentUser.uid,
-        timestamp: serverTimestamp(),
-        reactions: {}
-    };
-
-    if (content) messageData.content = content;
-    if (imageUrl) messageData.imageUrl = imageUrl;
-
     addDoc(messagesCollection, messageData).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: `chats/${selectedChat.id}/messages/{messageId}`,
