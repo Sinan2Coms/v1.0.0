@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { SettingsDialog } from './settings-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, getDoc, deleteField } from 'firebase/firestore';
 
 
 export default function ChatLayout() {
@@ -50,13 +50,13 @@ export default function ChatLayout() {
 
     const unsubCurrentUser = onSnapshot(doc(firestore, 'users', authUser.uid), (doc) => {
         if (doc.exists()) {
-            setCurrentUser({ ...doc.data(), id: doc.id } as User);
+            setCurrentUser({ ...doc.data(), id: doc.id, uid: doc.id } as User);
         }
     });
 
     const usersQuery = query(collection(firestore, 'users'), where('uid', '!=', authUser.uid));
     const unsubUsers = onSnapshot(usersQuery, (snapshot) => {
-        const fetchedUsers = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as User));
+        const fetchedUsers = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id, uid: doc.id } as User));
         setUsers(fetchedUsers);
     });
 
@@ -90,7 +90,7 @@ export default function ChatLayout() {
             return { 
                 ...data,
                 id: doc.id,
-                timestamp: data.timestamp?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || 'just now'
+                timestamp: data.timestamp?.toDate() ?? new Date()
             } as Message;
         });
         setMessages(fetchedMessages);
@@ -200,44 +200,52 @@ export default function ChatLayout() {
     }
   };
 
-  const handleReaction = (messageId: string, emoji: string) => {
-    if(!currentUser) return;
-    setMessages(prevMessages =>
-      prevMessages.map(message => {
-        if (message.id === messageId) {
-          const reactions = { ...(message.reactions || {}) };
-          const users = reactions[emoji] || [];
-          const currentUserHasReactedWithThisEmoji = users.includes(currentUser.id);
-          
-          if (currentUserHasReactedWithThisEmoji) {
+  const handleReaction = async (messageId: string, emoji: string) => {
+    if(!currentUser || !firestore || !selectedChat) return;
+    
+    const messageRef = doc(firestore, 'chats', selectedChat.id, 'messages', messageId);
+    
+    try {
+        const messageDoc = await getDoc(messageRef);
+        if (!messageDoc.exists()) return;
+
+        const messageData = messageDoc.data();
+        const reactions = messageData.reactions || {};
+        const usersWhoReacted = reactions[emoji] || [];
+        
+        const currentUserHasReacted = usersWhoReacted.includes(currentUser.uid);
+
+        if (currentUserHasReacted) {
             // User is removing their reaction
-            const filteredUsers = users.filter(id => id !== currentUser.id);
-            if (filteredUsers.length === 0) {
-              delete reactions[emoji];
+            const updatedUsers = usersWhoReacted.filter((id: string) => id !== currentUser.uid);
+            if (updatedUsers.length === 0) {
+                 await updateDoc(messageRef, {
+                    [`reactions.${emoji}`]: deleteField()
+                });
             } else {
-              reactions[emoji] = filteredUsers;
+                await updateDoc(messageRef, {
+                    [`reactions.${emoji}`]: updatedUsers
+                });
             }
-          } else {
+        } else {
             // User is adding a reaction
-            const uniqueReactionCount = Object.keys(reactions).reduce((acc, currentEmoji) => {
-                if(!reactions[currentEmoji].includes(currentUser.id)) {
-                    return acc + 1;
-                }
-                return acc;
-            }, 0);
-
-            if (Object.keys(reactions).length >= 9 && !reactions[emoji]) {
+            if (Object.keys(reactions).length >= 20 && !reactions[emoji]) {
                 setShowReactionLimitAlert(true);
-                return message;
+                return;
             }
-            reactions[emoji] = [...users, currentUser.id];
-          }
-
-          return { ...message, reactions };
+            const updatedUsers = [...usersWhoReacted, currentUser.uid];
+            await updateDoc(messageRef, {
+                [`reactions.${emoji}`]: updatedUsers
+            });
         }
-        return message;
-      })
-    );
+    } catch (error) {
+        console.error("Error updating reaction: ", error);
+        toast({
+            title: "Reaction Failed",
+            description: "Could not update reaction.",
+            variant: "destructive"
+        });
+    }
   };
   
   const handleUpdateProfile = async (newName: string, newAvatarUrl: string) => {

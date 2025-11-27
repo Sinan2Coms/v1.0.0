@@ -10,6 +10,8 @@ import { Button } from '../ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 import { ScrollArea } from '../ui/scroll-area';
+import { format } from 'date-fns';
+
 
 type MessageListProps = {
   messages: Message[];
@@ -44,6 +46,12 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
       if (id === currentUserId) return 'You';
       return findSender(id)?.displayName || 'Unknown';
     }).join(', ');
+  }
+  
+  const formatTimestamp = (timestamp: any) => {
+    if (!timestamp) return 'just now';
+    const date = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+    return format(date, 'p');
   }
 
   return (
@@ -81,7 +89,7 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
                 <p className={cn(
                     "text-xs mt-1",
                     isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
-                  )}>{message.timestamp}</p>
+                  )}>{formatTimestamp(message.timestamp)}</p>
                 
                  {message.reactions && Object.keys(message.reactions).length > 0 && (
                      <div className={cn("absolute -bottom-3 flex gap-1", isCurrentUser ? "right-2" : "left-2")}>
