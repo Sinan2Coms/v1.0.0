@@ -23,6 +23,13 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.7.5',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Added the foundation for screen sharing within voice calls, including a "Share Screen" button and local preview.' },
+          ]
+        },
+        {
           version: '1.7.2',
           date: 'July 2024',
           changes: [
@@ -116,6 +123,13 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.7.5',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Sesli görüşmelerde ekran paylaşımının temelleri, "Ekran Paylaş" düğmesi ve yerel önizleme dahil olmak üzere eklendi.' },
+          ]
+        },
         {
           version: '1.7.2',
           date: 'Temmuz 2024',
