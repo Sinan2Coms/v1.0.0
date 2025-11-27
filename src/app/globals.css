@@ -100,9 +100,9 @@ body {
   }
 
   .shimmer-text {
-    @apply bg-gradient-to-r from-muted-foreground via-foreground to-muted-foreground bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-muted-foreground via-foreground/80 to-muted-foreground bg-clip-text text-transparent;
     background-size: 200% auto;
-    animation: shimmer 5s linear infinite;
+    animation: shimmer 3s linear infinite;
   }
 
   /* The typing effect */
