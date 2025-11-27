@@ -69,6 +69,12 @@
         }
       },
       "required": ["senderId", "content", "timestamp"]
+    },
+    "TypingStatus": {
+        "title": "Typing Status",
+        "description": "Represents the typing state of users in a chat.",
+        "type": "object",
+        "properties": {}
     }
   },
   "auth": {
@@ -86,6 +92,10 @@
     "/chats/{chatId}/messages/{messageId}": {
         "schema": { "$ref": "#/entities/Message" },
         "description": "Stores messages for a given chat (DMs or channels)."
+    },
+    "/typing/{chatId}": {
+        "schema": { "$ref": "#/entities/TypingStatus" },
+        "description": "Stores the typing status of users for a given chat. Document fields are dynamic user UIDs."
     }
   }
 }

@@ -5,6 +5,7 @@ import type { Chat, Message, User } from '@/lib/types';
 import { ChatHeader } from './chat-header';
 import { MessageList } from './message-list';
 import { MessageInput } from './message-input';
+import { TypingIndicator } from './typing-indicator';
 import { MessageSquareText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { translations } from '@/lib/translations';
@@ -13,6 +14,8 @@ type ChatViewProps = {
   chat: Chat | null;
   messages: Message[];
   onSendMessage: (content: string) => void;
+  onTyping: () => void;
+  typingUsers: User[];
   onBlockUser?: () => void;
   isBlocked?: boolean;
   onJoinVoice?: () => void;
@@ -23,7 +26,7 @@ type ChatViewProps = {
   currentUserId: string;
 };
 
-export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t, onReaction, allUsers, currentUserId }: ChatViewProps) {
+export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t, onReaction, allUsers, currentUserId }: ChatViewProps) {
   if (!chat) {
     return (
       <div className="flex h-full flex-1 flex-col items-center justify-center bg-background text-muted-foreground">
@@ -47,8 +50,9 @@ export function ChatView({ chat, messages, onSendMessage, onBlockUser, isBlocked
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
         <MessageList messages={messages} onReaction={onReaction} allUsers={allUsers} currentUserId={currentUserId} />
       </div>
-      <div className="border-t p-4">
-        <MessageInput onSendMessage={onSendMessage} disabled={isBlocked || !chat} t={t} />
+      <div className="border-t p-4 pt-2">
+        <TypingIndicator users={typingUsers} />
+        <MessageInput onSendMessage={onSendMessage} onTyping={onTyping} disabled={isBlocked || !chat} t={t} />
       </div>
     </div>
   );

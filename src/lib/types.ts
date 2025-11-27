@@ -27,3 +27,7 @@ export type Message = {
 };
 
 export type Chat = User | Channel;
+
+export type TypingStatus = {
+    [uid: string]: Timestamp;
+}

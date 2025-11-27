@@ -9,12 +9,20 @@ import { translations } from '@/lib/translations';
 
 type MessageInputProps = {
   onSendMessage: (content: string) => void;
+  onTyping: () => void;
   disabled?: boolean;
   t: typeof translations['en'];
 };
 
-export function MessageInput({ onSendMessage, disabled, t }: MessageInputProps) {
+export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageInputProps) {
   const [content, setContent] = useState('');
+
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setContent(e.target.value);
+    if (!disabled) {
+        onTyping();
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,7 +43,7 @@ export function MessageInput({ onSendMessage, disabled, t }: MessageInputProps) 
     <form onSubmit={handleSubmit} className={cn("relative", disabled && "opacity-50")}>
       <Textarea
         value={content}
-        onChange={(e) => setContent(e.target.value)}
+        onChange={handleContentChange}
         onKeyDown={handleKeyDown}
         placeholder={disabled ? t.blockedMessagePlaceholder : t.messagePlaceholder}
         className="pr-20 min-h-[48px] resize-none"

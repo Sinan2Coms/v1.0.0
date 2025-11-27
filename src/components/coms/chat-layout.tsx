@@ -1,13 +1,13 @@
 
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
 import { ScreenShareView } from './screen-share-view';
-import type { Chat, Message, User, Channel } from '@/lib/types';
+import type { Chat, Message, User, Channel, TypingStatus } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
 import {
@@ -22,7 +22,7 @@ import {
 import { SettingsDialog } from './settings-dialog';
 import { ChangelogDialog } from './changelog-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField } from 'firebase/firestore';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 
@@ -39,6 +39,7 @@ export default function ChatLayout() {
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
+  const [typingUsers, setTypingUsers] = useState<User[]>([]);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
   const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
@@ -52,6 +53,8 @@ export default function ChatLayout() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   
+  const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     if (!firestore || !authUser) return;
 
@@ -132,9 +135,29 @@ export default function ChatLayout() {
         setMessages(fetchedMessages);
     });
 
-    return () => unsubMessages();
+    const typingDocRef = doc(firestore, 'typing', selectedChat.id);
+    const unsubTyping = onSnapshot(typingDocRef, (doc) => {
+        const typingData = doc.data() as TypingStatus | undefined;
+        if (typingData) {
+            const now = Date.now();
+            const typingUids = Object.keys(typingData).filter(uid => {
+                if (uid === authUser?.uid) return false;
+                const timestamp = typingData[uid]?.toDate();
+                return timestamp && (now - timestamp.getTime()) < 5000;
+            });
+            const typingUserObjects = users.filter(u => typingUids.includes(u.uid));
+            setTypingUsers(typingUserObjects);
+        } else {
+            setTypingUsers([]);
+        }
+    });
 
-  }, [firestore, selectedChat]);
+    return () => {
+        unsubMessages();
+        unsubTyping();
+    };
+
+  }, [firestore, selectedChat, users, authUser]);
 
 
   useEffect(() => {
@@ -194,8 +217,17 @@ export default function ChatLayout() {
     setSelectedChat(chat);
   };
 
+  const stopTyping = useCallback(() => {
+    if (!selectedChat || !currentUser || !firestore) return;
+    const typingDocRef = doc(firestore, 'typing', selectedChat.id);
+    updateDoc(typingDocRef, { [currentUser.uid]: deleteField() }).catch(e => {}); // Silently fail
+  }, [selectedChat, currentUser, firestore]);
+
   const handleSendMessage = async (content: string) => {
     if (!selectedChat || !currentUser || !firestore) return;
+
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    stopTyping();
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
 
@@ -212,6 +244,17 @@ export default function ChatLayout() {
         });
         errorEmitter.emit('permission-error', permissionError);
     });
+  };
+
+  const handleTyping = () => {
+    if (!selectedChat || !currentUser || !firestore) return;
+
+    const typingDocRef = doc(firestore, 'typing', selectedChat.id);
+    setDoc(typingDocRef, { [currentUser.uid]: serverTimestamp() }, { merge: true })
+      .catch(e => {}); // Silently fail
+
+    if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+    typingTimeoutRef.current = setTimeout(stopTyping, 3000);
   };
   
   const handleBlockUser = (user: User) => {
@@ -359,6 +402,8 @@ export default function ChatLayout() {
                   chat={selectedChat}
                   messages={messages}
                   onSendMessage={handleSendMessage}
+                  onTyping={handleTyping}
+                  typingUsers={typingUsers}
                   onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
                   isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
                   onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
