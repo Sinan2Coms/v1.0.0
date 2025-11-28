@@ -105,7 +105,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={disabled ? t.blockedMessagePlaceholder : t.messagePlaceholder}
-          className="pr-20 min-h-[48px] resize-none"
+          className="pr-20 min-h-[48px] resize-none rounded-full border-2 focus-visible:ring-primary/20 focus-visible:ring-4 transition-all"
           rows={1}
           disabled={disabled}
         />
