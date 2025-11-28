@@ -7,6 +7,7 @@ import { UserList } from './user-list';
 import { ChatView } from './chat-view';
 import { VoiceChannelView } from './voice-channel-view';
 import { ScreenShareView } from './screen-share-view';
+import { ViewScreenShare } from './view-screen-share';
 import type { Chat, Message, User, Channel, TypingStatus } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -57,6 +58,8 @@ export default function ChatLayout() {
 
   const voiceChannelId = channels.find(c => c.name === 'general')?.id;
 
+  const [viewingScreenShareOf, setViewingScreenShareOf] = useState<string | null>(null);
+
   const {
     startScreenShare,
     stopScreenShare,
@@ -66,6 +69,7 @@ export default function ChatLayout() {
     joinRoom,
     leaveRoom,
     callUser,
+    usersSharingScreen,
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
   useEffect(() => {
@@ -483,6 +487,7 @@ export default function ChatLayout() {
             joinRoom();
         } else {
             leaveRoom();
+            setViewingScreenShareOf(null);
         }
         return isJoining;
     });
@@ -553,6 +558,21 @@ export default function ChatLayout() {
         });
     }
   };
+
+  const handleViewScreenShare = (userId: string) => {
+    if (remoteStreams.has(userId)) {
+      setViewingScreenShareOf(userId);
+    } else {
+      toast({
+        title: "Stream not available",
+        description: "The screen share stream for this user is not ready yet.",
+        variant: "destructive",
+      });
+    }
+  }
+
+  const screenShareStream = viewingScreenShareOf ? remoteStreams.get(viewingScreenShareOf) : null;
+  const userSharing = viewingScreenShareOf ? users.find(u => u.uid === viewingScreenShareOf) : null;
   
   if (!currentUser) {
     return (
@@ -589,6 +609,12 @@ export default function ChatLayout() {
         <div className="flex h-full">
             {isSharingScreen && localStream ? (
                 <ScreenShareView stream={localStream} />
+            ) : screenShareStream && userSharing ? (
+                <ViewScreenShare
+                  stream={screenShareStream}
+                  user={userSharing}
+                  onStopViewing={() => setViewingScreenShareOf(null)}
+                />
             ) : (
                 <ChatView
                   chat={selectedChat}
@@ -613,7 +639,10 @@ export default function ChatLayout() {
                 onLeave={handleToggleVoiceChat} 
                 onToggleScreenShare={handleToggleScreenShare}
                 isSharingScreen={isSharingScreen}
-                t={t} />
+                t={t}
+                usersSharingScreen={usersSharingScreen}
+                onViewScreenShare={handleViewScreenShare}
+              />
             )}
         </div>
       </SidebarInset>
@@ -642,7 +671,7 @@ export default function ChatLayout() {
         onOpenChange={setIsChangelogOpen}
         t={t}
       />
-      <RemoteAudio streams={remoteStreams} />
+      <RemoteAudio streams={remoteStreams} viewingScreenShareOf={viewingScreenShareOf} />
     </SidebarProvider>
   );
 }

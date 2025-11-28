@@ -4,7 +4,7 @@
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX, ScreenShare } from 'lucide-react';
+import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX, ScreenShare, ScreenShareIcon } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { Slider } from "@/components/ui/slider"
 import { useState } from 'react';
@@ -22,9 +22,11 @@ type VoiceChannelViewProps = {
   onToggleScreenShare: () => void;
   isSharingScreen: boolean;
   t: typeof translations['en'];
+  usersSharingScreen: string[];
+  onViewScreenShare: (userId: string) => void;
 };
 
-export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t }: VoiceChannelViewProps) {
+export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t, usersSharingScreen, onViewScreenShare }: VoiceChannelViewProps) {
     const [isMuted, setIsMuted] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
@@ -54,16 +56,21 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
         {users.map(user => {
             const isUserMuted = userMutes[user.id];
+            const isUserSharingScreen = usersSharingScreen.includes(user.uid);
             return (
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
-                <div className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer">
+                <div 
+                  className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer"
+                  onClick={isUserSharingScreen ? () => onViewScreenShare(user.uid) : undefined}
+                >
                     <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
                         <AvatarImage src={user.photoURL} alt={user.displayName} />
                         <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                         </Avatar>
                         <span className="font-medium flex-1 text-left">{user.displayName}</span>
+                        {isUserSharingScreen && <ScreenShareIcon className="h-4 w-4 text-primary" />}
                         <Button 
                             variant="ghost" 
                             size="icon" 
