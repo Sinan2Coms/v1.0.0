@@ -242,25 +242,20 @@ export default function ChatLayout() {
 
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
+    if (!content && !imageFile) return;
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (content) stopTyping();
 
-    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-        senderId: currentUser.uid,
-        timestamp: serverTimestamp(),
-        reactions: {}
-    };
-    
-    if (content) {
-        messageData.content = content;
-    }
+    let imageUrl: string | undefined = undefined;
 
     if (imageFile) {
+        toast({ title: "Uploading image..." });
         const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
         try {
             const snapshot = await uploadBytes(storageRef, imageFile);
-            messageData.imageUrl = await getDownloadURL(snapshot.ref);
+            imageUrl = await getDownloadURL(snapshot.ref);
+            toast({ title: "Image uploaded!" });
         } catch (error) {
             console.error("Error uploading image:", error);
             toast({
@@ -272,8 +267,17 @@ export default function ChatLayout() {
         }
     }
 
-    if (!messageData.content && !messageData.imageUrl) {
-        return;
+    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+        senderId: currentUser.uid,
+        timestamp: serverTimestamp(),
+        reactions: {}
+    };
+    
+    if (content) {
+        messageData.content = content;
+    }
+    if (imageUrl) {
+        messageData.imageUrl = imageUrl;
     }
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
@@ -501,3 +505,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
