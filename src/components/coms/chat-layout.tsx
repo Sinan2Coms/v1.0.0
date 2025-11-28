@@ -68,7 +68,6 @@ export default function ChatLayout() {
     remoteStreams,
     joinRoom,
     leaveRoom,
-    callUser,
     usersSharingScreen,
     connectedUsers
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
@@ -632,7 +631,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
-
-    
