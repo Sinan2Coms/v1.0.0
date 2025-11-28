@@ -29,17 +29,30 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     }
   }
 
+  const processFile = (file: File) => {
+      if (file && file.type.startsWith('image/')) {
+          setImageFile(file);
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setImagePreview(reader.result as string);
+          };
+          reader.readAsDataURL(file);
+      }
+  }
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      setImageFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+      processFile(file);
     }
   };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = e.clipboardData.files[0];
+    if (file) {
+        processFile(file);
+    }
+  }
 
   const handleRemoveImage = () => {
     setImageFile(null);
@@ -85,6 +98,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
           value={content}
           onChange={handleContentChange}
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           placeholder={disabled ? t.blockedMessagePlaceholder : t.messagePlaceholder}
           className="pr-20 min-h-[48px] resize-none"
           rows={1}

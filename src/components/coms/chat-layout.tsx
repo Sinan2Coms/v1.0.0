@@ -242,10 +242,14 @@ export default function ChatLayout() {
 
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
-    if (!content.trim() && !imageFile) return;
+
+    const trimmedContent = content.trim();
+    if (!trimmedContent && !imageFile) {
+        return;
+    }
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    if (content) stopTyping();
+    if (trimmedContent) stopTyping();
 
     let imageUrl: string | undefined = undefined;
 
@@ -272,10 +276,11 @@ export default function ChatLayout() {
         timestamp: serverTimestamp(),
         reactions: {}
     };
-    
-    if (content.trim()) {
-        messageData.content = content.trim();
+
+    if (trimmedContent) {
+        messageData.content = trimmedContent;
     }
+
     if (imageUrl) {
         messageData.imageUrl = imageUrl;
     }
@@ -505,7 +510,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
 
     
