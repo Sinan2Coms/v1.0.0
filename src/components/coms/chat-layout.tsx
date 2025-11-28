@@ -250,7 +250,7 @@ export default function ChatLayout() {
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (trimmedContent) stopTyping();
-
+    
     let imageUrl: string | undefined = undefined;
 
     if (imageFile) {
@@ -270,7 +270,7 @@ export default function ChatLayout() {
         return;
       }
     }
-
+    
     const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
       senderId: currentUser.uid,
       timestamp: serverTimestamp(),
@@ -510,7 +510,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
 
     
