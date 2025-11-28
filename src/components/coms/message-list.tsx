@@ -77,9 +77,9 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
             <div
               className={cn('group/message flex items-end gap-3 relative w-full', isCurrentUser && 'flex-row-reverse')}
             >
-              <div className={cn('w-8 flex-shrink-0', !showAvatar && 'invisible')}>
+              <div className={cn('w-10 flex-shrink-0', !showAvatar && 'invisible')}>
                   {showAvatar && sender && (
-                      <Avatar className="h-8 w-8">
+                      <Avatar className="h-10 w-10">
                           <AvatarImage src={sender.photoURL} alt={sender.displayName} />
                           <AvatarFallback>{sender.displayName.charAt(0)}</AvatarFallback>
                       </Avatar>
