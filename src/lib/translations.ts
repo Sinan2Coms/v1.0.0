@@ -42,6 +42,14 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.7.6',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Implemented a full friend request system. Users can now send, accept, decline, and cancel requests.' },
+            { type: 'feature', description: 'Added distinct "Friends" and "Other Users" lists for clear separation.' },
+          ]
+        },
+        {
           version: '1.7.5',
           date: 'July 2024',
           changes: [
@@ -163,6 +171,14 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.7.6',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Tam bir arkadaşlık isteği sistemi uygulandı. Kullanıcılar artık istek gönderebilir, kabul edebilir, reddedebilir ve iptal edebilir.' },
+            { type: 'feature', description: 'Net bir ayrım için ayrı "Arkadaşlar" ve "Diğer Kullanıcılar" listeleri eklendi.' },
+          ]
+        },
         {
           version: '1.7.5',
           date: 'Temmuz 2024',
