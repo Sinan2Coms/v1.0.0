@@ -233,23 +233,27 @@ export function UserList({
             </SidebarGroup>
         )}
 
-        {filteredFriends.length > 0 && (
-            <SidebarGroup>
-                <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
-                <SidebarMenu>
-                    {filteredFriends.map(renderUserItem)}
-                </SidebarMenu>
-            </SidebarGroup>
-        )}
-
-        {filteredOtherUsers.length > 0 && (
-            <SidebarGroup>
-            <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
+        <SidebarGroup>
+            <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
             <SidebarMenu>
-                {filteredOtherUsers.map(renderUserItem)}
+                {filteredFriends.length > 0 ? (
+                    filteredFriends.map(renderUserItem)
+                ) : (
+                    <p className="px-2 text-xs text-muted-foreground">{search ? 'No matching friends found' : 'Add some friends!'}</p>
+                )}
             </SidebarMenu>
-            </SidebarGroup>
-        )}
+        </SidebarGroup>
+
+        <SidebarGroup>
+        <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
+        <SidebarMenu>
+             {filteredOtherUsers.length > 0 ? (
+                filteredOtherUsers.map(renderUserItem)
+             ) : (
+                <p className="px-2 text-xs text-muted-foreground">{search ? 'No matching users found' : ''}</p>
+             )}
+        </SidebarMenu>
+        </SidebarGroup>
         
       </SidebarContent>
       <SidebarFooter className="border-t p-2">
