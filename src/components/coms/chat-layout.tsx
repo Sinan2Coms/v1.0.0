@@ -191,52 +191,6 @@ export default function ChatLayout() {
     }
   }, [inVoiceChat, voiceChatUsers, currentUser, localStream, callUser]);
 
-
-  // Mock other users joining/leaving voice chat and update our connections
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-
-    if (inVoiceChat && currentUser) {
-      // Add self to voice chat users
-      if (!voiceChatUsers.some(u => u.id === currentUser.id)) {
-        setVoiceChatUsers(prev => [...prev, currentUser]);
-      }
-      
-      interval = setInterval(() => {
-        setVoiceChatUsers(currentVoiceUsers => {
-          const otherUsers = users.filter(u => u.id !== currentUser.id);
-          
-          // Simulate user leaving
-          if (Math.random() > 0.85 && currentVoiceUsers.length > 1) {
-            const userToRemove = currentVoiceUsers.find(u => u.id !== currentUser.id);
-            if (userToRemove) {
-              console.log(`${userToRemove.displayName} left voice chat.`);
-              return currentVoiceUsers.filter(u => u.id !== userToRemove.id);
-            }
-          } 
-          // Simulate user joining
-          else if (Math.random() > 0.6 && currentVoiceUsers.length < otherUsers.length + 1) {
-            const usersNotInCall = otherUsers.filter(u => !currentVoiceUsers.some(cu => cu.id === u.id));
-            if (usersNotInCall.length > 0) {
-              const userToAdd = usersNotInCall[Math.floor(Math.random() * usersNotInCall.length)];
-              console.log(`${userToAdd.displayName} joined voice chat.`);
-              return [...currentVoiceUsers, userToAdd];
-            }
-          }
-          return currentVoiceUsers;
-        });
-      }, 5000);
-
-    } else {
-        setVoiceChatUsers([]);
-    }
-
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [inVoiceChat, currentUser, users]);
-
-
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
         toast({
@@ -675,3 +629,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
