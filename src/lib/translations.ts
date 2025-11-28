@@ -46,8 +46,13 @@ export const translations = {
           version: '1.7.6',
           date: 'July 2024',
           changes: [
-            { type: 'feature', description: 'Implemented a full friend request system. Users can now send, accept, decline, and cancel requests.' },
-            { type: 'feature', description: 'Added distinct "Friends" and "Other Users" lists for clear separation.' },
+            { type: 'feature', description: 'Implemented a full friend request system (send, accept, decline, cancel).' },
+            { type: 'feature', description: 'Users can now delete their own messages with a clean hover-over action.' },
+            { type: 'feature', description: 'Added microphone playback to the mic test in settings.'},
+            { type: 'fix', description: 'Resolved permission errors blocking friend removal and other actions.' },
+            { type: 'fix', description: 'Message list now automatically scrolls to the bottom on new messages.' },
+            { type: 'fix', description: 'Chat layout is now fixed, preventing the input box from scrolling out of view.' },
+            { type: 'update', description: 'Separated users into "Friends" and "Other Users" lists for clarity.' },
           ]
         },
         {
@@ -177,8 +182,13 @@ export const translations = {
           version: '1.7.6',
           date: 'Temmuz 2024',
           changes: [
-            { type: 'feature', description: 'Tam bir arkadaşlık isteği sistemi uygulandı. Kullanıcılar artık istek gönderebilir, kabul edebilir, reddedebilir ve iptal edebilir.' },
-            { type: 'feature', description: 'Net bir ayrım için ayrı "Arkadaşlar" ve "Diğer Kullanıcılar" listeleri eklendi.' },
+            { type: 'feature', description: 'Tam bir arkadaşlık isteği sistemi uygulandı (gönderme, kabul etme, reddetme, iptal etme).' },
+            { type: 'feature', description: 'Kullanıcılar artık kendi mesajlarını fareyle üzerine gelerek temiz bir şekilde silebilirler.' },
+            { type: 'feature', description: 'Ayarlardaki mikrofon testine mikrofon geri dinlemesi eklendi.'},
+            { type: 'fix', description: 'Arkadaş kaldırmayı ve diğer eylemleri engelleyen izin hataları çözüldü.' },
+            { type: 'fix', description: 'Mesaj listesi artık yeni mesajlarda otomatik olarak en alta kayıyor.' },
+            { type: 'fix', description: 'Sohbet düzeni düzeltildi, giriş kutusunun görünümden kayması engellendi.' },
+            { type: 'update', description: 'Kullanıcılar netlik için "Arkadaşlar" ve "Diğer Kullanıcılar" listelerine ayrıldı.' },
           ]
         },
         {
