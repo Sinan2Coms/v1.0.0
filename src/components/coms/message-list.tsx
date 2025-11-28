@@ -59,26 +59,18 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
   }
 
   return (
-    <div ref={scrollRef} className="space-y-1 h-full overflow-y-auto pr-4">
-      {messages.map((message, index) => {
+    <div ref={scrollRef} className="space-y-4 h-full overflow-y-auto pr-4">
+      {messages.map((message) => {
         const isCurrentUser = message.senderId === currentUserId;
         const sender = findSender(message.senderId);
         
-        const prevMessage = messages[index - 1];
-        const nextMessage = messages[index + 1];
-
-        const isFirstInBlock = !prevMessage || prevMessage.senderId !== message.senderId;
-        const isLastInBlock = !nextMessage || nextMessage.senderId !== message.senderId;
-        
-        const showAvatar = isLastInBlock;
-
         return (
           <div key={message.id}>
             <div
-              className={cn('group/message flex items-end gap-3 relative w-full', isCurrentUser && 'flex-row-reverse')}
+              className={cn('group/message flex items-start gap-3 relative w-full', isCurrentUser && 'flex-row-reverse')}
             >
-              <div className={cn('w-10 flex-shrink-0', !showAvatar && 'invisible')}>
-                  {showAvatar && sender && (
+              <div className={cn('w-10 flex-shrink-0')}>
+                  {sender && (
                       <Avatar className="h-10 w-10">
                           <AvatarImage src={sender.photoURL} alt={sender.displayName} />
                           <AvatarFallback>{sender.displayName.charAt(0)}</AvatarFallback>
@@ -88,16 +80,13 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                 <div className={cn("flex items-center gap-2", isCurrentUser ? 'flex-row-reverse' : 'flex-row')}>
                     <div
                     className={cn(
-                        'max-w-xs md:max-w-md lg:max-w-lg px-4 py-2.5 relative',
+                        'max-w-xs md:max-w-md lg:max-w-lg px-4 py-2.5 relative rounded-2xl',
                         isCurrentUser
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground',
-                        'rounded-2xl',
-                        !isFirstInBlock && (isCurrentUser ? 'rounded-tr-md' : 'rounded-tl-md'),
-                        !isLastInBlock && (isCurrentUser ? 'rounded-br-md' : 'rounded-bl-md'),
                     )}
                     >
-                    {isFirstInBlock && !isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
+                    {!isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
                     
                     {message.imageUrl && (
                         <div className="relative w-full aspect-video rounded-md mb-2 overflow-hidden">
@@ -106,10 +95,10 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                     )}
                     {message.content && <p className="text-sm break-words">{message.content}</p>}
 
-                    {isLastInBlock && <p className={cn(
+                    <p className={cn(
                         "text-xs mt-1 text-right w-full",
                         isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
-                        )}>{formatTimestamp(message.timestamp)}</p>}
+                        )}>{formatTimestamp(message.timestamp)}</p>
                     
                     {message.reactions && Object.keys(message.reactions).length > 0 && (
                         <div className={cn("absolute -bottom-3 flex gap-1", isCurrentUser ? "right-2" : "left-2")}>
@@ -180,5 +169,3 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
     </div>
   );
 }
-
-    
