@@ -242,59 +242,56 @@ export default function ChatLayout() {
 
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
-
+  
     const trimmedContent = content.trim();
     if (!trimmedContent && !imageFile) {
-      return;
+      return; // Nothing to send
     }
-
+  
+    // Stop typing indicator if user was typing
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (trimmedContent) stopTyping();
-    
+  
     let imageUrl: string | undefined = undefined;
-
-    if (imageFile) {
-      toast({ title: 'Uploading image...' });
-      const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
-      try {
+  
+    try {
+      if (imageFile) {
+        toast({ title: 'Uploading image...' });
+        const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
         const snapshot = await uploadBytes(storageRef, imageFile);
         imageUrl = await getDownloadURL(snapshot.ref);
         toast({ title: 'Image uploaded!' });
-      } catch (error) {
-        console.error("Error uploading image:", error);
-        toast({
-          title: "Image upload failed",
-          description: "Could not upload your image. Please try again.",
-          variant: "destructive",
-        });
-        return;
       }
-    }
-    
-    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-      senderId: currentUser.uid,
-      timestamp: serverTimestamp(),
-      reactions: {},
-    };
-
-    if (trimmedContent) {
-      messageData.content = trimmedContent;
-    }
-
-    if (imageUrl) {
-      messageData.imageUrl = imageUrl;
-    }
-
-    const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
-    addDoc(messagesCollection, messageData).catch(async (serverError) => {
-      const permissionError = new FirestorePermissionError({
-        path: `chats/${selectedChat.id}/messages/{messageId}`,
-        operation: 'create',
-        requestResourceData: messageData
+  
+      // Now that upload is done (if any), create the message object
+      const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+        senderId: currentUser.uid,
+        timestamp: serverTimestamp(),
+        reactions: {},
+      };
+  
+      if (trimmedContent) {
+        messageData.content = trimmedContent;
+      }
+  
+      if (imageUrl) {
+        messageData.imageUrl = imageUrl;
+      }
+  
+      // Add the document to Firestore
+      const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
+      await addDoc(messagesCollection, messageData);
+  
+    } catch (error) {
+      console.error("Error sending message:", error);
+      toast({
+        title: "Message failed to send",
+        description: "There was an error sending your message. Please try again.",
+        variant: "destructive",
       });
-      errorEmitter.emit('permission-error', permissionError);
-    });
+    }
   };
+  
 
   const handleTyping = () => {
     if (!selectedChat || !currentUser || !firestore) return;
@@ -510,5 +507,7 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     
