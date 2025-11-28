@@ -70,6 +70,7 @@ export default function ChatLayout() {
     leaveRoom,
     callUser,
     usersSharingScreen,
+    connectedUsers
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
   useEffect(() => {
@@ -181,15 +182,17 @@ export default function ChatLayout() {
 
   }, [firestore, selectedChat, users, authUser]);
 
+
   useEffect(() => {
-    if (inVoiceChat && currentUser && localStream) {
-      voiceChatUsers.forEach(user => {
-        if (user.uid !== currentUser.uid) {
-            callUser(user.uid);
-        }
-      });
+    if (inVoiceChat && currentUser) {
+      const allUsersInApp = [currentUser, ...users];
+      const voiceUsers = allUsersInApp.filter(u => connectedUsers.includes(u.uid));
+      setVoiceChatUsers(voiceUsers);
+    } else {
+      setVoiceChatUsers([]);
     }
-  }, [inVoiceChat, voiceChatUsers, currentUser, localStream, callUser]);
+  }, [inVoiceChat, connectedUsers, currentUser, users]);
+
 
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
@@ -629,5 +632,7 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     
