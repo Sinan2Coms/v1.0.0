@@ -27,6 +27,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useWebRTC } from '@/hooks/use-webrtc';
+import { RemoteAudio } from './remote-audio';
 
 
 export default function ChatLayout() {
@@ -61,9 +62,10 @@ export default function ChatLayout() {
     stopScreenShare,
     isSharingScreen,
     localStream,
-    remoteStream,
+    remoteStreams,
     joinRoom,
     leaveRoom,
+    callUser,
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
   useEffect(() => {
@@ -175,43 +177,56 @@ export default function ChatLayout() {
 
   }, [firestore, selectedChat, users, authUser]);
 
-
   useEffect(() => {
+    if (inVoiceChat && currentUser && localStream) {
+      voiceChatUsers.forEach(user => {
+        if (user.uid !== currentUser.uid) {
+            callUser(user.uid);
+        }
+      });
+    }
+  }, [inVoiceChat, voiceChatUsers, currentUser, localStream, callUser]);
+
+
+  // Mock other users joining/leaving voice chat and update our connections
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+
     if (inVoiceChat && currentUser) {
+      // Add self to voice chat users
       if (!voiceChatUsers.some(u => u.id === currentUser.id)) {
         setVoiceChatUsers(prev => [...prev, currentUser]);
       }
-    } else if (currentUser) {
-      setVoiceChatUsers(prev => prev.filter(u => u.id !== currentUser.id));
-      if (isSharingScreen) {
-        handleToggleScreenShare();
-      }
-    }
-  }, [inVoiceChat, currentUser, isSharingScreen]);
-
-  // Simulate other users joining/leaving voice chat
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (inVoiceChat && currentUser) {
+      
       interval = setInterval(() => {
-        setVoiceChatUsers(currentUsers => {
+        setVoiceChatUsers(currentVoiceUsers => {
           const otherUsers = users.filter(u => u.id !== currentUser.id);
-          if (Math.random() > 0.7 && currentUsers.length > 1) {
-            const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
-            return userToRemove ? currentUsers.filter(u => u.id !== userToRemove.id) : currentUsers;
-          } else if (Math.random() > 0.5 && currentUsers.length < otherUsers.length + 1) {
-            const usersNotInCall = otherUsers.filter(u => !currentUsers.some(cu => cu.id === u.id));
+          
+          // Simulate user leaving
+          if (Math.random() > 0.85 && currentVoiceUsers.length > 1) {
+            const userToRemove = currentVoiceUsers.find(u => u.id !== currentUser.id);
+            if (userToRemove) {
+              console.log(`${userToRemove.displayName} left voice chat.`);
+              return currentVoiceUsers.filter(u => u.id !== userToRemove.id);
+            }
+          } 
+          // Simulate user joining
+          else if (Math.random() > 0.6 && currentVoiceUsers.length < otherUsers.length + 1) {
+            const usersNotInCall = otherUsers.filter(u => !currentVoiceUsers.some(cu => cu.id === u.id));
             if (usersNotInCall.length > 0) {
               const userToAdd = usersNotInCall[Math.floor(Math.random() * usersNotInCall.length)];
-              return [...currentUsers, userToAdd];
+              console.log(`${userToAdd.displayName} joined voice chat.`);
+              return [...currentVoiceUsers, userToAdd];
             }
           }
-          return currentUsers;
+          return currentVoiceUsers;
         });
-      }, 3000);
+      }, 5000);
+
     } else {
         setVoiceChatUsers([]);
     }
+
     return () => {
       if (interval) clearInterval(interval);
     };
@@ -547,9 +562,6 @@ export default function ChatLayout() {
     );
   }
 
-  const streamToShow = isSharingScreen ? localStream : remoteStream;
-
-
   return (
     <SidebarProvider>
       <Sidebar>
@@ -575,8 +587,8 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <div className="flex h-full">
-            {inVoiceChat && streamToShow ? (
-                <ScreenShareView stream={streamToShow} />
+            {isSharingScreen && localStream ? (
+                <ScreenShareView stream={localStream} />
             ) : (
                 <ChatView
                   chat={selectedChat}
@@ -630,6 +642,7 @@ export default function ChatLayout() {
         onOpenChange={setIsChangelogOpen}
         t={t}
       />
+      <RemoteAudio streams={remoteStreams} />
     </SidebarProvider>
   );
 }

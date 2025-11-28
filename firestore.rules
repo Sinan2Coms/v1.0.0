@@ -33,7 +33,7 @@ service cloud.firestore {
     }
 
     // WebRTC signaling rules
-    match /webrtc/{sessionId}/{peerType}/{peerId} {
+    match /webrtc/{roomId}/{path=**} {
       allow read, write, delete: if request.auth != null;
     }
   }

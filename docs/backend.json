@@ -108,7 +108,10 @@
         "description": "Signaling data for a WebRTC connection.",
         "type": "object",
         "properties": {
-            "id": { "type": "string" }
+            "callerId": { "type": "string" },
+            "calleeId": { "type": "string" },
+            "offer": { "type": "object" },
+            "answer": { "type": "object" }
         }
     }
   },
@@ -132,9 +135,9 @@
         "schema": { "$ref": "#/entities/TypingStatus" },
         "description": "Stores the typing status of users for a given chat. Document fields are dynamic user UIDs."
     },
-    "/webrtc/{sessionId}/{peerType}/{peerId}": {
+    "/webrtc/{roomId}/calls/{callId}": {
         "schema": { "$ref": "#/entities/WebRTCSession" },
-        "description": "Stores WebRTC signaling data (offers, answers, candidates)."
+        "description": "Stores WebRTC signaling data for calls within a room."
     }
   }
 }
