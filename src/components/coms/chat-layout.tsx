@@ -251,6 +251,10 @@ export default function ChatLayout() {
         timestamp: serverTimestamp(),
         reactions: {}
     };
+    
+    if (content) {
+        messageData.content = content;
+    }
 
     if (imageFile) {
         const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
@@ -268,11 +272,9 @@ export default function ChatLayout() {
         }
     }
 
-    if (content) {
-        messageData.content = content;
+    if (!messageData.content && !messageData.imageUrl) {
+        return;
     }
-
-    if (!messageData.content && !messageData.imageUrl) return;
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
     addDoc(messagesCollection, messageData).catch(async (serverError) => {
