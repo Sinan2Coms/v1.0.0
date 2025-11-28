@@ -22,7 +22,7 @@ import {
 import { SettingsDialog } from './settings-dialog';
 import { ChangelogDialog } from './changelog-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField, arrayUnion, arrayRemove, deleteDoc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -290,6 +290,20 @@ export default function ChatLayout() {
         });
     }
 }, [selectedChat, currentUser, firestore, stopTyping, t]);
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!selectedChat || !firestore) return;
+    
+    const messageRef = doc(firestore, 'chats', selectedChat.id, 'messages', messageId);
+    
+    deleteDoc(messageRef).catch(async (serverError) => {
+      const permissionError = new FirestorePermissionError({
+        path: messageRef.path,
+        operation: 'delete',
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    });
+  };
 
   const handleTyping = () => {
     if (!selectedChat || !currentUser || !firestore) return;
@@ -564,6 +578,7 @@ export default function ChatLayout() {
                   inVoiceChat={inVoiceChat}
                   t={t}
                   onReaction={handleReaction}
+                  onDeleteMessage={handleDeleteMessage}
                   allUsers={[currentUser, ...users]}
                   currentUserId={currentUser.uid}
                 />
