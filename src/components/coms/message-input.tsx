@@ -8,6 +8,7 @@ import { Send, Paperclip, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { translations } from '@/lib/translations';
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 type MessageInputProps = {
   onSendMessage: (content: string, imageFile?: File) => void;
@@ -21,6 +22,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setContent(e.target.value);
@@ -29,7 +31,17 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     }
   }
 
+  const handleAttachClick = () => {
+    toast({
+      title: "Feature Under Construction",
+      description: "Image sending is being improved and will be available soon.",
+    });
+  }
+
   const processFile = (file: File) => {
+    // This functionality is disabled for now.
+    handleAttachClick();
+    return;
       if (file && file.type.startsWith('image/')) {
           setImageFile(file);
           const reader = new FileReader();
@@ -49,7 +61,8 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
     const file = e.clipboardData.files[0];
-    if (file) {
+    if (file && file.type.startsWith('image/')) {
+        e.preventDefault();
         processFile(file);
     }
   }
@@ -64,8 +77,8 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((content.trim() || imageFile) && !disabled) {
-      onSendMessage(content.trim(), imageFile || undefined);
+    if (content.trim() && !disabled) {
+      onSendMessage(content.trim());
       setContent('');
       handleRemoveImage();
     }
@@ -110,7 +123,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
                 variant="ghost"
                 size="icon"
                 className="rounded-full w-9 h-9"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={handleAttachClick}
                 disabled={disabled}
             >
                 <Paperclip className="h-5 w-5" />
@@ -122,7 +135,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
                 onChange={handleFileChange}
                 className="hidden"
                 accept="image/*"
-                disabled={disabled}
+                disabled={true}
             />
             <Button
             type="submit"
@@ -138,5 +151,3 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     </div>
   );
 }
-
-    
