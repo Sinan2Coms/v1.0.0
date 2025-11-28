@@ -11,6 +11,7 @@ import {
   deleteDoc,
   getDocs,
   writeBatch,
+  setDoc,
   type Firestore,
   DocumentData,
 } from 'firebase/firestore';
@@ -42,21 +43,23 @@ export function useWebRTC(
     peerConnectionsRef.current.forEach(pc => pc.close());
     peerConnectionsRef.current.clear();
     
-    if (roomRef.current) {
+    if (roomRef.current && isSharingScreen) {
+        const roomDocRef = doc(firestore, 'webrtc', roomRef.current.id);
         const callsQuery = collection(firestore, 'webrtc', roomRef.current.id, 'calls');
         const callsSnapshot = await getDocs(callsQuery);
         const batch = writeBatch(firestore);
         callsSnapshot.forEach(callDoc => batch.delete(callDoc.ref));
         await batch.commit();
         
-        await deleteDoc(roomRef.current.ref);
+        await deleteDoc(roomDocRef);
     }
+
 
     setLocalStream(null);
     setRemoteStream(null);
     setIsSharingScreen(false);
     roomRef.current = null;
-  }, [localStream, firestore]);
+  }, [localStream, firestore, isSharingScreen]);
 
   const joinRoom = useCallback(async () => {
     if (!firestore || !userId || !roomId) return;
@@ -64,20 +67,6 @@ export function useWebRTC(
     const roomDocRef = doc(firestore, 'webrtc', roomId);
     roomRef.current = { ref: roomDocRef, id: roomId };
     
-    const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
-
-    onSnapshot(doc(collection(firestore, 'users'), userId), (userDoc) => {
-        const otherUsersInRoom = []; // This needs to be populated from your voiceChatUsers state
-        
-        otherUsersInRoom.forEach(peerId => {
-            if (peerId !== userId && !peerConnectionsRef.current.has(peerId)) {
-                const pc = new RTCPeerConnection(ICE_SERVERS);
-                peerConnectionsRef.current.set(peerId, pc);
-                // setup pc listeners
-            }
-        });
-    });
-
   }, [firestore, userId, roomId]);
 
   const leaveRoom = useCallback(() => {
@@ -97,10 +86,10 @@ export function useWebRTC(
       };
 
       const sessionDocRef = doc(firestore, 'webrtc', roomId);
-      const offerCandidates = collection(sessionDocRef, 'offerCandidates', userId);
-      const answerCandidates = collection(sessionDocRef, 'answerCandidates', userId);
+      const offerCandidates = collection(sessionDocRef, 'offerCandidates');
 
       const pc = new RTCPeerConnection(ICE_SERVERS);
+      peerConnectionsRef.current.set('presenter', pc);
 
       stream.getTracks().forEach(track => pc.addTrack(track, stream));
 
@@ -119,7 +108,7 @@ export function useWebRTC(
         uid: userId,
       };
 
-      await setDoc(sessionDocRef, { offer }, { merge: true });
+      await setDoc(sessionDocRef, { offer });
 
       onSnapshot(sessionDocRef, async (snapshot) => {
         const data = snapshot.data();
@@ -137,8 +126,6 @@ export function useWebRTC(
           }
         });
       });
-
-      peerConnectionsRef.current.set('presenter', pc);
 
     } catch (error) {
       console.error("Error starting screen share:", error);
@@ -159,6 +146,7 @@ export function useWebRTC(
     if (isSharingScreen || !firestore || !userId || !roomId) return;
 
     const pc = new RTCPeerConnection(ICE_SERVERS);
+    peerConnectionsRef.current.set('viewer', pc);
 
     pc.ontrack = (event) => {
       setRemoteStream(event.streams[0]);
@@ -184,10 +172,10 @@ export function useWebRTC(
             await updateDoc(sessionDocRef, { answer });
 
             pc.onicecandidate = event => {
-                event.candidate && addDoc(collection(sessionDocRef, 'answerCandidates', userId), event.candidate.toJSON());
+                event.candidate && addDoc(collection(sessionDocRef, 'answerCandidates'), event.candidate.toJSON());
             };
             
-            onSnapshot(collection(sessionDocRef, 'offerCandidates', data.offer.uid), (snapshot) => {
+            onSnapshot(collection(sessionDocRef, 'offerCandidates'), (snapshot) => {
                 snapshot.docChanges().forEach((change) => {
                     if (change.type === 'added') {
                         let data = change.doc.data();
@@ -199,12 +187,16 @@ export function useWebRTC(
         
         if (!snapshot.exists() && remoteStream) { // Stream ended
             setRemoteStream(null);
+            pc.close();
+            peerConnectionsRef.current.delete('viewer');
         }
     });
-
-    peerConnectionsRef.current.set('viewer', pc);
     
-    return () => unsub();
+    return () => {
+        unsub();
+        pc.close();
+        peerConnectionsRef.current.delete('viewer');
+    };
 
   }, [isSharingScreen, firestore, userId, roomId, remoteStream]);
 

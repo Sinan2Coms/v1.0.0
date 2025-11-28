@@ -187,7 +187,7 @@ export default function ChatLayout() {
         handleToggleScreenShare();
       }
     }
-  }, [inVoiceChat, currentUser]);
+  }, [inVoiceChat, currentUser, isSharingScreen]);
 
   // Simulate other users joining/leaving voice chat
   useEffect(() => {
@@ -292,7 +292,7 @@ export default function ChatLayout() {
             variant: "destructive",
         });
     }
-}, [selectedChat, currentUser, firestore, storage, stopTyping]);
+}, [selectedChat, currentUser, firestore, storage, stopTyping, toast]);
 
   const handleDeleteMessage = async (messageId: string) => {
     if (!selectedChat || !firestore) return;
@@ -575,7 +575,7 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <div className="flex h-full">
-            {streamToShow ? (
+            {inVoiceChat && streamToShow ? (
                 <ScreenShareView stream={streamToShow} />
             ) : (
                 <ChatView
@@ -633,5 +633,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
