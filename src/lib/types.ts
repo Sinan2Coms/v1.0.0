@@ -1,3 +1,4 @@
+
 import { Timestamp } from "firebase/firestore";
 
 export type User = {
@@ -9,6 +10,7 @@ export type User = {
   statusMessage?: string;
   type?: 'user';
   name: string; // Kept for wider compatibility, but prefer displayName
+  friends?: string[];
 };
 
 export type Channel = {
@@ -32,3 +34,5 @@ export type Chat = User | Channel;
 export type TypingStatus = {
     [uid: string]: Timestamp;
 }
+
+    

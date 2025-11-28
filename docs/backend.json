@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -31,6 +32,13 @@
         "statusMessage": {
             "type": "string",
             "description": "A short status message from the user."
+        },
+        "friends": {
+            "type": "array",
+            "description": "A list of UIDs of the user's friends.",
+            "items": {
+                "type": "string"
+            }
         }
       },
       "required": ["uid", "email", "displayName", "status"]
@@ -105,3 +113,5 @@
     }
   }
 }
+
+    

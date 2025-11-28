@@ -82,7 +82,7 @@ export const translations = {
       testMic: 'Test Mic',
       stopTest: 'Stop Test',
       featureUnderConstructionTitle: 'Feature Under Construction',
-      featureUnderConstructionDesc: 'Image sending is being improved and will be available soon.',
+      featureUnderConstructionDesc: "This feature is currently being built and will be available soon.",
       loginTitle: 'Login',
       loginDescription: 'Enter your email below to login to your account',
       emailLabel: 'Email',
@@ -185,7 +185,7 @@ export const translations = {
       testMic: 'Mikrofonu Test Et',
       stopTest: 'Testi Durdur',
       featureUnderConstructionTitle: 'Özellik Yapım Aşamasında',
-      featureUnderConstructionDesc: 'Resim gönderme özelliği geliştiriliyor ve yakında kullanıma sunulacak.',
+      featureUnderConstructionDesc: "Bu özellik şu anda geliştirilmektedir ve yakında kullanıma sunulacaktır.",
       loginTitle: 'Giriş Yap',
       loginDescription: 'Hesabınıza giriş yapmak için e-postanızı girin',
       emailLabel: 'E-posta',
@@ -207,3 +207,5 @@ export const translations = {
       footerTagline: 'COMS — Dünya Çapında İletişim, Güvenlikle Güçlendirilmiş',
     },
   };
+
+    

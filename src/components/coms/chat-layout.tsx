@@ -22,7 +22,7 @@ import {
 import { SettingsDialog } from './settings-dialog';
 import { ChangelogDialog } from './changelog-dialog';
 import { useFirestore, useUser } from '@/firebase';
-import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField } from 'firebase/firestore';
+import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimestamp, orderBy, updateDoc, writeBatch, getDocs, deleteField, arrayUnion, arrayRemove } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -312,6 +312,31 @@ export default function ChatLayout() {
     typingTimeoutRef.current = setTimeout(stopTyping, 3000);
   };
   
+  const handleToggleFriend = async (friend: User) => {
+    if (!currentUser || !firestore) return;
+
+    const userRef = doc(firestore, 'users', currentUser.uid);
+    const isFriend = currentUser.friends?.includes(friend.uid);
+
+    try {
+        if (isFriend) {
+            await updateDoc(userRef, {
+                friends: arrayRemove(friend.uid)
+            });
+            toast({ title: "Friend Removed", description: `You have removed ${friend.displayName} from your friends.` });
+        } else {
+            await updateDoc(userRef, {
+                friends: arrayUnion(friend.uid)
+            });
+            toast({ title: "Friend Added", description: `You have added ${friend.displayName} as a friend.` });
+        }
+    } catch (error) {
+        console.error("Error updating friends list:", error);
+        toast({ title: "Update Failed", description: "Could not update your friends list.", variant: "destructive" });
+    }
+  };
+
+
   const handleBlockUser = (user: User) => {
     setBlockedUsers(prev => {
         const isBlocked = prev.includes(user.id);
@@ -440,7 +465,7 @@ export default function ChatLayout() {
           users={users}
           channels={channels}
           blockedUsers={blockedUsers}
-          onBlockUser={handleBlockUser}
+          onToggleFriend={handleToggleFriend}
           language={language}
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -456,7 +481,7 @@ export default function ChatLayout() {
                 <ChatView
                   chat={selectedChat}
                   messages={messages}
-                  onSendMessage={handleSendMessage}
+                  onSendMessage={onSendMessage}
                   onTyping={handleTyping}
                   typingUsers={typingUsers}
                   onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
@@ -507,6 +532,8 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     
 
