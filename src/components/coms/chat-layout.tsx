@@ -311,8 +311,16 @@ export default function ChatLayout() {
         batch.update(currentUserRef, { friendRequestsSent: arrayUnion(targetUser.uid) });
         batch.update(targetUserRef, { friendRequestsReceived: arrayUnion(currentUser.uid) });
 
-        await batch.commit();
-        toast({ title: t.requestSent, description: `${t.friendRequestTo} ${targetUser.displayName} ${t.wasSent}.` });
+        batch.commit().then(() => {
+            toast({ title: t.requestSent, description: `${t.friendRequestTo} ${targetUser.displayName} ${t.wasSent}.` });
+        }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: targetUserRef.path,
+                operation: 'update',
+                requestResourceData: { friendRequestsReceived: arrayUnion(currentUser.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     };
 
     const handleCancelFriendRequest = async (targetUser: User) => {
@@ -324,8 +332,16 @@ export default function ChatLayout() {
         batch.update(currentUserRef, { friendRequestsSent: arrayRemove(targetUser.uid) });
         batch.update(targetUserRef, { friendRequestsReceived: arrayRemove(currentUser.uid) });
         
-        await batch.commit();
-        toast({ title: t.requestCancelled, description: `${t.yourFriendRequestTo} ${targetUser.displayName} ${t.wasCancelled}.` });
+        batch.commit().then(() => {
+            toast({ title: t.requestCancelled, description: `${t.yourFriendRequestTo} ${targetUser.displayName} ${t.wasCancelled}.` });
+        }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: targetUserRef.path,
+                operation: 'update',
+                requestResourceData: { friendRequestsReceived: arrayRemove(currentUser.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     };
 
     const handleAcceptFriendRequest = async (requestingUser: User) => {
@@ -334,15 +350,21 @@ export default function ChatLayout() {
         const requestingUserRef = doc(firestore, 'users', requestingUser.uid);
 
         const batch = writeBatch(firestore);
-        // Add to friends lists for both users
         batch.update(currentUserRef, { friends: arrayUnion(requestingUser.uid) });
         batch.update(requestingUserRef, { friends: arrayUnion(currentUser.uid) });
-        // Remove from request lists
         batch.update(currentUserRef, { friendRequestsReceived: arrayRemove(requestingUser.uid) });
         batch.update(requestingUserRef, { friendRequestsSent: arrayRemove(currentUser.uid) });
 
-        await batch.commit();
-        toast({ title: t.friendAdded, description: `${t.youAreNowFriendsWith} ${requestingUser.displayName}.` });
+        batch.commit().then(() => {
+            toast({ title: t.friendAdded, description: `${t.youAreNowFriendsWith} ${requestingUser.displayName}.` });
+        }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: currentUserRef.path,
+                operation: 'update',
+                requestResourceData: { friends: arrayUnion(requestingUser.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     };
 
     const handleDeclineFriendRequest = async (requestingUser: User) => {
@@ -354,8 +376,16 @@ export default function ChatLayout() {
         batch.update(currentUserRef, { friendRequestsReceived: arrayRemove(requestingUser.uid) });
         batch.update(requestingUserRef, { friendRequestsSent: arrayRemove(currentUser.uid) });
         
-        await batch.commit();
-        toast({ title: t.requestDeclined, description: `${t.youDeclinedRequestFrom} ${requestingUser.displayName}.` });
+        batch.commit().then(() => {
+            toast({ title: t.requestDeclined, description: `${t.youDeclinedRequestFrom} ${requestingUser.displayName}.` });
+        }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: currentUserRef.path,
+                operation: 'update',
+                requestResourceData: { friendRequestsReceived: arrayRemove(requestingUser.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     };
 
     const handleRemoveFriend = async (friend: User) => {
@@ -367,8 +397,16 @@ export default function ChatLayout() {
         batch.update(currentUserRef, { friends: arrayRemove(friend.uid) });
         batch.update(friendRef, { friends: arrayRemove(currentUser.uid) });
 
-        await batch.commit();
-        toast({ title: t.friendRemoved, description: `${friend.displayName} ${t.hasBeenRemoved}.` });
+        batch.commit().then(() => {
+            toast({ title: t.friendRemoved, description: `${friend.displayName} ${t.hasBeenRemoved}.` });
+        }).catch(async (serverError) => {
+            const permissionError = new FirestorePermissionError({
+                path: currentUserRef.path,
+                operation: 'update',
+                requestResourceData: { friends: arrayRemove(friend.uid) }
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        });
     };
 
 
@@ -557,3 +595,6 @@ export default function ChatLayout() {
 
     
 
+
+
+    
