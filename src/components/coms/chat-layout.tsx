@@ -245,7 +245,7 @@ export default function ChatLayout() {
 
     const trimmedContent = content.trim();
     if (!trimmedContent && !imageFile) {
-        return;
+      return;
     }
 
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
@@ -263,36 +263,36 @@ export default function ChatLayout() {
       } catch (error) {
         console.error("Error uploading image:", error);
         toast({
-            title: "Image upload failed",
-            description: "Could not upload your image. Please try again.",
-            variant: "destructive",
+          title: "Image upload failed",
+          description: "Could not upload your image. Please try again.",
+          variant: "destructive",
         });
         return;
       }
     }
 
     const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-        senderId: currentUser.uid,
-        timestamp: serverTimestamp(),
-        reactions: {}
+      senderId: currentUser.uid,
+      timestamp: serverTimestamp(),
+      reactions: {},
     };
 
     if (trimmedContent) {
-        messageData.content = trimmedContent;
+      messageData.content = trimmedContent;
     }
 
     if (imageUrl) {
-        messageData.imageUrl = imageUrl;
+      messageData.imageUrl = imageUrl;
     }
 
     const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
     addDoc(messagesCollection, messageData).catch(async (serverError) => {
-        const permissionError = new FirestorePermissionError({
-            path: `chats/${selectedChat.id}/messages/{messageId}`,
-            operation: 'create',
-            requestResourceData: messageData
-        });
-        errorEmitter.emit('permission-error', permissionError);
+      const permissionError = new FirestorePermissionError({
+        path: `chats/${selectedChat.id}/messages/{messageId}`,
+        operation: 'create',
+        requestResourceData: messageData
+      });
+      errorEmitter.emit('permission-error', permissionError);
     });
   };
 
@@ -510,7 +510,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
 
     
