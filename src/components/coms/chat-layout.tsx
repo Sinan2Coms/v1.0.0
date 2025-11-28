@@ -254,21 +254,21 @@ export default function ChatLayout() {
     let imageUrl: string | undefined = undefined;
 
     if (imageFile) {
-        toast({ title: "Uploading image..." });
-        const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
-        try {
-            const snapshot = await uploadBytes(storageRef, imageFile);
-            imageUrl = await getDownloadURL(snapshot.ref);
-            toast({ title: "Image uploaded!" });
-        } catch (error) {
-            console.error("Error uploading image:", error);
-            toast({
-                title: "Image upload failed",
-                description: "Could not upload your image. Please try again.",
-                variant: "destructive",
-            });
-            return;
-        }
+      toast({ title: 'Uploading image...' });
+      const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
+      try {
+        const snapshot = await uploadBytes(storageRef, imageFile);
+        imageUrl = await getDownloadURL(snapshot.ref);
+        toast({ title: 'Image uploaded!' });
+      } catch (error) {
+        console.error("Error uploading image:", error);
+        toast({
+            title: "Image upload failed",
+            description: "Could not upload your image. Please try again.",
+            variant: "destructive",
+        });
+        return;
+      }
     }
 
     const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
@@ -510,5 +510,7 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     
