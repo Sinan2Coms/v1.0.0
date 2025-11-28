@@ -242,56 +242,57 @@ export default function ChatLayout() {
 
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
-  
+
     const trimmedContent = content.trim();
     if (!trimmedContent && !imageFile) {
-      return; // Nothing to send
+        return; // Nothing to send
     }
-  
-    // Stop typing indicator if user was typing
+
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     if (trimmedContent) stopTyping();
-  
-    let imageUrl: string | undefined = undefined;
-  
+
     try {
-      if (imageFile) {
-        toast({ title: 'Uploading image...' });
-        const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
-        const snapshot = await uploadBytes(storageRef, imageFile);
-        imageUrl = await getDownloadURL(snapshot.ref);
-        toast({ title: 'Image uploaded!' });
-      }
-  
-      // Now that upload is done (if any), create the message object
-      const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-        senderId: currentUser.uid,
-        timestamp: serverTimestamp(),
-        reactions: {},
-      };
-  
-      if (trimmedContent) {
-        messageData.content = trimmedContent;
-      }
-  
-      if (imageUrl) {
-        messageData.imageUrl = imageUrl;
-      }
-  
-      // Add the document to Firestore
-      const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
-      await addDoc(messagesCollection, messageData);
-  
+        let imageUrl: string | undefined = undefined;
+        if (imageFile) {
+            toast({ title: t.featureUnderConstructionTitle, description: t.featureUnderConstructionDesc });
+            return;
+        }
+
+        const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+            senderId: currentUser.uid,
+            timestamp: serverTimestamp(),
+            reactions: {},
+        };
+
+        if (trimmedContent) {
+            messageData.content = trimmedContent;
+        }
+
+        if (imageUrl) {
+            messageData.imageUrl = imageUrl;
+        }
+
+        // Only add a document if there's something to send
+        if (messageData.content || messageData.imageUrl) {
+            const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
+            addDoc(messagesCollection, messageData).catch(async (serverError) => {
+                const permissionError = new FirestorePermissionError({
+                    path: `chats/${selectedChat.id}/messages/newMessage`,
+                    operation: 'create',
+                    requestResourceData: messageData
+                });
+                errorEmitter.emit('permission-error', permissionError);
+            });
+        }
     } catch (error) {
-      console.error("Error sending message:", error);
-      toast({
-        title: "Message failed to send",
-        description: "There was an error sending your message. Please try again.",
-        variant: "destructive",
-      });
+        console.error("Error sending message:", error);
+        toast({
+            title: "Message failed to send",
+            description: "There was an error sending your message. Please try again.",
+            variant: "destructive",
+        });
     }
-  };
-  
+};
 
   const handleTyping = () => {
     if (!selectedChat || !currentUser || !firestore) return;
@@ -319,17 +320,10 @@ export default function ChatLayout() {
     const isFriend = currentUser.friends?.includes(friend.uid);
 
     try {
-        if (isFriend) {
-            await updateDoc(userRef, {
-                friends: arrayRemove(friend.uid)
-            });
-            toast({ title: "Friend Removed", description: `You have removed ${friend.displayName} from your friends.` });
-        } else {
-            await updateDoc(userRef, {
-                friends: arrayUnion(friend.uid)
-            });
-            toast({ title: "Friend Added", description: `You have added ${friend.displayName} as a friend.` });
-        }
+        await updateDoc(userRef, {
+            friends: isFriend ? arrayRemove(friend.uid) : arrayUnion(friend.uid)
+        });
+        toast({ title: isFriend ? "Friend Removed" : "Friend Added", description: `You have ${isFriend ? 'removed' : 'added'} ${friend.displayName} ${isFriend ? 'from' : 'as'} a friend.` });
     } catch (error) {
         console.error("Error updating friends list:", error);
         toast({ title: "Update Failed", description: "Could not update your friends list.", variant: "destructive" });
@@ -360,31 +354,10 @@ export default function ChatLayout() {
   };
 
   const handleToggleScreenShare = async () => {
-    if (isSharingScreen) {
-        screenShareStream?.getTracks().forEach(track => track.stop());
-        setScreenShareStream(null);
-        setIsSharingScreen(false);
-    } else {
-        try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                video: true,
-                audio: true,
-            });
-            stream.getVideoTracks()[0].addEventListener('ended', () => {
-                setScreenShareStream(null);
-                setIsSharingScreen(false);
-            });
-            setScreenShareStream(stream);
-            setIsSharingScreen(true);
-        } catch (error) {
-            console.error("Error sharing screen: ", error);
-            toast({
-                title: "Screen Share Failed",
-                description: "Could not start screen sharing. Please check permissions.",
-                variant: "destructive"
-            });
-        }
-    }
+    toast({
+        title: t.featureUnderConstructionTitle,
+        description: t.featureUnderConstructionDesc,
+    });
   };
 
 
@@ -481,7 +454,7 @@ export default function ChatLayout() {
                 <ChatView
                   chat={selectedChat}
                   messages={messages}
-                  onSendMessage={onSendMessage}
+                  onSendMessage={handleSendMessage}
                   onTyping={handleTyping}
                   typingUsers={typingUsers}
                   onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
