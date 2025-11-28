@@ -88,7 +88,7 @@ export function MessageList({ messages, onReaction, allUsers, currentUserId }: M
                 
                 {message.imageUrl && (
                     <div className="relative w-full aspect-video rounded-md mb-2 overflow-hidden">
-                        <Image src={message.imageUrl} alt="Sent image" layout="fill" objectFit="cover" className="cursor-pointer" onClick={() => window.open(message.imageUrl, '_blank')} />
+                        <Image src={message.imageUrl} alt="Sent image" fill className="object-cover cursor-pointer" onClick={() => window.open(message.imageUrl, '_blank')} />
                     </div>
                 )}
                 {message.content && <p className="text-sm">{message.content}</p>}

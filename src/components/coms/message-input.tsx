@@ -82,7 +82,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     <div className={cn("relative", disabled && "opacity-50")}>
       {imagePreview && (
         <div className="p-2 relative w-32 h-32 rounded-md mb-2 border">
-            <Image src={imagePreview} alt="Image preview" layout="fill" objectFit="cover" className="rounded-md" />
+            <Image src={imagePreview} alt="Image preview" fill className="object-cover rounded-md" />
             <Button
                 variant="ghost"
                 size="icon"
