@@ -11,6 +11,8 @@ export type User = {
   type?: 'user';
   name: string; // Kept for wider compatibility, but prefer displayName
   friends?: string[];
+  friendRequestsSent?: string[];
+  friendRequestsReceived?: string[];
 };
 
 export type Channel = {

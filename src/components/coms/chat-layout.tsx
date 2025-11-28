@@ -243,36 +243,25 @@ export default function ChatLayout() {
   const handleSendMessage = async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
 
-    const trimmedContent = content.trim();
-    if (!trimmedContent && !imageFile) {
-        return; // Nothing to send
-    }
-
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    if (trimmedContent) stopTyping();
+    stopTyping();
 
+    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+        senderId: currentUser.uid,
+        timestamp: serverTimestamp(),
+        reactions: {},
+    };
+
+    if (content.trim()) {
+        messageData.content = content.trim();
+    }
+    
     try {
-        let imageUrl: string | undefined = undefined;
         if (imageFile) {
             toast({ title: t.featureUnderConstructionTitle, description: t.featureUnderConstructionDesc });
             return;
         }
 
-        const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-            senderId: currentUser.uid,
-            timestamp: serverTimestamp(),
-            reactions: {},
-        };
-
-        if (trimmedContent) {
-            messageData.content = trimmedContent;
-        }
-
-        if (imageUrl) {
-            messageData.imageUrl = imageUrl;
-        }
-
-        // Only add a document if there's something to send
         if (messageData.content || messageData.imageUrl) {
             const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
             addDoc(messagesCollection, messageData).catch(async (serverError) => {
@@ -287,8 +276,8 @@ export default function ChatLayout() {
     } catch (error) {
         console.error("Error sending message:", error);
         toast({
-            title: "Message failed to send",
-            description: "There was an error sending your message. Please try again.",
+            title: "Error Sending Message",
+            description: "There was a problem sending your message.",
             variant: "destructive",
         });
     }
@@ -313,22 +302,74 @@ export default function ChatLayout() {
     typingTimeoutRef.current = setTimeout(stopTyping, 3000);
   };
   
-  const handleToggleFriend = async (friend: User) => {
-    if (!currentUser || !firestore) return;
+    const handleSendFriendRequest = async (targetUser: User) => {
+        if (!currentUser || !firestore) return;
+        const currentUserRef = doc(firestore, 'users', currentUser.uid);
+        const targetUserRef = doc(firestore, 'users', targetUser.uid);
 
-    const userRef = doc(firestore, 'users', currentUser.uid);
-    const isFriend = currentUser.friends?.includes(friend.uid);
+        const batch = writeBatch(firestore);
+        batch.update(currentUserRef, { friendRequestsSent: arrayUnion(targetUser.uid) });
+        batch.update(targetUserRef, { friendRequestsReceived: arrayUnion(currentUser.uid) });
 
-    try {
-        await updateDoc(userRef, {
-            friends: isFriend ? arrayRemove(friend.uid) : arrayUnion(friend.uid)
-        });
-        toast({ title: isFriend ? "Friend Removed" : "Friend Added", description: `You have ${isFriend ? 'removed' : 'added'} ${friend.displayName} ${isFriend ? 'from' : 'as'} a friend.` });
-    } catch (error) {
-        console.error("Error updating friends list:", error);
-        toast({ title: "Update Failed", description: "Could not update your friends list.", variant: "destructive" });
-    }
-  };
+        await batch.commit();
+        toast({ title: t.requestSent, description: `${t.friendRequestTo} ${targetUser.displayName} ${t.wasSent}.` });
+    };
+
+    const handleCancelFriendRequest = async (targetUser: User) => {
+        if (!currentUser || !firestore) return;
+        const currentUserRef = doc(firestore, 'users', currentUser.uid);
+        const targetUserRef = doc(firestore, 'users', targetUser.uid);
+        
+        const batch = writeBatch(firestore);
+        batch.update(currentUserRef, { friendRequestsSent: arrayRemove(targetUser.uid) });
+        batch.update(targetUserRef, { friendRequestsReceived: arrayRemove(currentUser.uid) });
+        
+        await batch.commit();
+        toast({ title: t.requestCancelled, description: `${t.yourFriendRequestTo} ${targetUser.displayName} ${t.wasCancelled}.` });
+    };
+
+    const handleAcceptFriendRequest = async (requestingUser: User) => {
+        if (!currentUser || !firestore) return;
+        const currentUserRef = doc(firestore, 'users', currentUser.uid);
+        const requestingUserRef = doc(firestore, 'users', requestingUser.uid);
+
+        const batch = writeBatch(firestore);
+        // Add to friends lists for both users
+        batch.update(currentUserRef, { friends: arrayUnion(requestingUser.uid) });
+        batch.update(requestingUserRef, { friends: arrayUnion(currentUser.uid) });
+        // Remove from request lists
+        batch.update(currentUserRef, { friendRequestsReceived: arrayRemove(requestingUser.uid) });
+        batch.update(requestingUserRef, { friendRequestsSent: arrayRemove(currentUser.uid) });
+
+        await batch.commit();
+        toast({ title: t.friendAdded, description: `${t.youAreNowFriendsWith} ${requestingUser.displayName}.` });
+    };
+
+    const handleDeclineFriendRequest = async (requestingUser: User) => {
+        if (!currentUser || !firestore) return;
+        const currentUserRef = doc(firestore, 'users', currentUser.uid);
+        const requestingUserRef = doc(firestore, 'users', requestingUser.uid);
+        
+        const batch = writeBatch(firestore);
+        batch.update(currentUserRef, { friendRequestsReceived: arrayRemove(requestingUser.uid) });
+        batch.update(requestingUserRef, { friendRequestsSent: arrayRemove(currentUser.uid) });
+        
+        await batch.commit();
+        toast({ title: t.requestDeclined, description: `${t.youDeclinedRequestFrom} ${requestingUser.displayName}.` });
+    };
+
+    const handleRemoveFriend = async (friend: User) => {
+        if (!currentUser || !firestore) return;
+        const currentUserRef = doc(firestore, 'users', currentUser.uid);
+        const friendRef = doc(firestore, 'users', friend.uid);
+
+        const batch = writeBatch(firestore);
+        batch.update(currentUserRef, { friends: arrayRemove(friend.uid) });
+        batch.update(friendRef, { friends: arrayRemove(currentUser.uid) });
+
+        await batch.commit();
+        toast({ title: t.friendRemoved, description: `${friend.displayName} ${t.hasBeenRemoved}.` });
+    };
 
 
   const handleBlockUser = (user: User) => {
@@ -438,7 +479,11 @@ export default function ChatLayout() {
           users={users}
           channels={channels}
           blockedUsers={blockedUsers}
-          onToggleFriend={handleToggleFriend}
+          onSendFriendRequest={handleSendFriendRequest}
+          onCancelFriendRequest={handleCancelFriendRequest}
+          onAcceptFriendRequest={handleAcceptFriendRequest}
+          onDeclineFriendRequest={handleDeclineFriendRequest}
+          onRemoveFriend={handleRemoveFriend}
           language={language}
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -511,3 +556,4 @@ export default function ChatLayout() {
     
 
     
+

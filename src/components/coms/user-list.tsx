@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -46,7 +46,11 @@ type UserListProps = {
   blockedUsers: string[];
   selectedChat: Chat | null;
   onSelectChat: (chat: Chat) => void;
-  onToggleFriend: (user: User) => void;
+  onSendFriendRequest: (user: User) => void;
+  onCancelFriendRequest: (user: User) => void;
+  onAcceptFriendRequest: (user: User) => void;
+  onDeclineFriendRequest: (user: User) => void;
+  onRemoveFriend: (user: User) => void;
   language: string;
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
@@ -67,7 +71,12 @@ const getStatusColor = (status: User['status']) => {
   }
 };
 
-export function UserList({ currentUser, onUpdateProfile, users, channels, blockedUsers, selectedChat, onSelectChat, onToggleFriend, language, setLanguage, onOpenSettings, onOpenChangelog, t }: UserListProps) {
+export function UserList({ 
+    currentUser, onUpdateProfile, users, channels, blockedUsers, 
+    selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
+    onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, 
+    language, setLanguage, onOpenSettings, onOpenChangelog, t 
+}: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
   const [search, setSearch] = useState('');
@@ -76,10 +85,20 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
   const router = useRouter();
 
   const friendIds = currentUser.friends || [];
+  const requestsSentIds = currentUser.friendRequestsSent || [];
+  const requestsReceivedIds = currentUser.friendRequestsReceived || [];
+
   const friends = users.filter(u => friendIds.includes(u.uid));
-  const otherUsers = users.filter(u => !friendIds.includes(u.uid));
+  const requests = users.filter(u => requestsReceivedIds.includes(u.uid));
+  const otherUsers = users.filter(u => 
+    !friendIds.includes(u.uid) && 
+    !requestsReceivedIds.includes(u.uid)
+  );
 
   const filteredFriends = friends.filter(user =>
+    user.displayName.toLowerCase().includes(search.toLowerCase())
+  );
+  const filteredRequests = requests.filter(user =>
     user.displayName.toLowerCase().includes(search.toLowerCase())
   );
   const filteredOtherUsers = otherUsers.filter(user =>
@@ -96,40 +115,56 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
     router.push('/login');
   }
 
-  const renderUserList = (userList: User[], isFriendList: boolean) => {
-    return userList.map(user => {
-      const isFriend = friendIds.includes(user.uid);
-      return (
-        <SidebarMenuItem key={user.uid}>
-          <SidebarMenuButton
-            onClick={() => onSelectChat(user)}
-            isActive={selectedChat?.id === user.uid}
-          >
-            <div className="relative">
-              <Avatar className="h-6 w-6">
-                <AvatarImage src={user.photoURL} alt={user.displayName} />
-                <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
-              </Avatar>
-              <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
-            </div>
-            <span className="truncate">{user.displayName}</span>
-          </SidebarMenuButton>
-           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <SidebarMenuAction>
-                <MoreHorizontal />
-              </SidebarMenuAction>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onSelect={() => onToggleFriend(user)}>
-                {isFriend ? <UserMinus className="mr-2 h-4 w-4" /> : <UserPlus className="mr-2 h-4 w-4" />}
-                <span>{isFriend ? t.removeFriend : t.addFriend}</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </SidebarMenuItem>
-      );
-    });
+  const renderUserItem = (user: User) => {
+    const isFriend = friendIds.includes(user.uid);
+    const isRequestSent = requestsSentIds.includes(user.uid);
+    const isRequestReceived = requestsReceivedIds.includes(user.uid);
+
+    let actions;
+    if (isFriend) {
+        actions = <DropdownMenuItem onSelect={() => onRemoveFriend(user)}><UserMinus className="mr-2 h-4 w-4" /><span>{t.removeFriend}</span></DropdownMenuItem>;
+    } else if (isRequestSent) {
+        actions = <DropdownMenuItem onSelect={() => onCancelFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.cancelRequest}</span></DropdownMenuItem>;
+    } else if (isRequestReceived) {
+        actions = (
+            <>
+                <DropdownMenuItem onSelect={() => onAcceptFriendRequest(user)}><UserCheck className="mr-2 h-4 w-4" /><span>{t.acceptRequest}</span></DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onDeclineFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.declineRequest}</span></DropdownMenuItem>
+            </>
+        );
+    } else {
+        actions = <DropdownMenuItem onSelect={() => onSendFriendRequest(user)}><UserPlus className="mr-2 h-4 w-4" /><span>{t.addFriend}</span></DropdownMenuItem>;
+    }
+
+    return (
+      <SidebarMenuItem key={user.uid}>
+        <SidebarMenuButton
+          onClick={() => onSelectChat(user)}
+          isActive={selectedChat?.id === user.uid}
+        >
+          <div className="relative">
+            <Avatar className="h-6 w-6">
+              <AvatarImage src={user.photoURL} alt={user.displayName} />
+              <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
+          </div>
+          <span className="truncate">{user.displayName}</span>
+          {isRequestSent && <span className="text-xs text-muted-foreground ml-auto pr-2">{t.pending}</span>}
+          {isRequestReceived && <Mail className="h-4 w-4 text-accent ml-auto"/>}
+        </SidebarMenuButton>
+         <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuAction>
+              <MoreHorizontal />
+            </SidebarMenuAction>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {actions}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    );
   }
 
 
@@ -183,11 +218,20 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
             </div>
         </div>
 
+        {filteredRequests.length > 0 && (
+            <SidebarGroup>
+                <SidebarGroupLabel>{t.requests}</SidebarGroupLabel>
+                <SidebarMenu>
+                    {filteredRequests.map(renderUserItem)}
+                </SidebarMenu>
+            </SidebarGroup>
+        )}
+
         {filteredFriends.length > 0 && (
             <SidebarGroup>
                 <SidebarGroupLabel>{t.friends}</SidebarGroupLabel>
                 <SidebarMenu>
-                    {renderUserList(filteredFriends, true)}
+                    {filteredFriends.map(renderUserItem)}
                 </SidebarMenu>
             </SidebarGroup>
         )}
@@ -196,7 +240,7 @@ export function UserList({ currentUser, onUpdateProfile, users, channels, blocke
             <SidebarGroup>
             <SidebarGroupLabel>{t.otherUsers}</SidebarGroupLabel>
             <SidebarMenu>
-                {renderUserList(filteredOtherUsers, false)}
+                {filteredOtherUsers.map(renderUserItem)}
             </SidebarMenu>
             </SidebarGroup>
         )}

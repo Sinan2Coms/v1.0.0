@@ -35,10 +35,18 @@
         },
         "friends": {
             "type": "array",
-            "description": "A list of UIDs of the user's friends.",
-            "items": {
-                "type": "string"
-            }
+            "description": "A list of UIDs of the user's confirmed friends.",
+            "items": { "type": "string" }
+        },
+        "friendRequestsSent": {
+            "type": "array",
+            "description": "A list of UIDs to whom this user has sent a friend request.",
+            "items": { "type": "string" }
+        },
+        "friendRequestsReceived": {
+            "type": "array",
+            "description": "A list of UIDs from whom this user has received a friend request.",
+            "items": { "type": "string" }
         }
       },
       "required": ["uid", "email", "displayName", "status"]
