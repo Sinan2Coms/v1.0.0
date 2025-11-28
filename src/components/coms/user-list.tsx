@@ -239,7 +239,7 @@ export function UserList({
                 {filteredFriends.length > 0 ? (
                     filteredFriends.map(renderUserItem)
                 ) : (
-                    <p className="px-2 text-xs text-muted-foreground">{search ? 'No matching friends found' : 'Add some friends!'}</p>
+                    <p className="px-2 text-xs text-muted-foreground">{search ? t.noFriendsFound : t.noFriends}</p>
                 )}
             </SidebarMenu>
         </SidebarGroup>
