@@ -36,6 +36,8 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
   const analyserRef = useRef<AnalyserNode | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+
 
   useEffect(() => {
     const getDevices = async () => {
@@ -73,7 +75,13 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
         const analyser = audioContext.createAnalyser();
         analyserRef.current = analyser;
         const source = audioContext.createMediaStreamSource(stream);
+        sourceRef.current = source;
+        
+        // Connect to analyser for visualization
         source.connect(analyser);
+        // Connect to destination for playback
+        source.connect(audioContext.destination);
+
         analyser.fftSize = 256;
         const bufferLength = analyser.frequencyBinCount;
         const dataArray = new Uint8Array(bufferLength);
@@ -106,6 +114,10 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
     if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
+    }
+    if(sourceRef.current) {
+        sourceRef.current.disconnect();
+        sourceRef.current = null;
     }
     if (audioContextRef.current) {
         audioContextRef.current.close();
