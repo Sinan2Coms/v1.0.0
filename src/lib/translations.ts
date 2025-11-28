@@ -24,10 +24,10 @@ export const translations = {
       youDeclinedRequestFrom: 'You declined the friend request from',
       friendRemoved: 'Friend Removed',
       hasBeenRemoved: 'has been removed from your friends',
-      block: 'Block',
-      unblock: 'Unblock',
       blockUser: 'Block User',
       unblockUser: 'Unblock User',
+      hasBeenBlocked: 'has been blocked',
+      hasBeenUnblocked: 'has been unblocked',
       myAccount: 'My Account',
       editProfile: 'Edit Profile',
       settings: 'Settings',
@@ -144,10 +144,10 @@ export const translations = {
       youDeclinedRequestFrom: 'arkadaşlık isteğini reddettiniz',
       friendRemoved: 'Arkadaş Silindi',
       hasBeenRemoved: 'arkadaşlarınızdan kaldırıldı',
-      block: 'Engelle',
-      unblock: 'Engeli Kaldır',
       blockUser: 'Engelle',
       unblockUser: 'Engeli Kaldır',
+      hasBeenBlocked: 'engellendi',
+      hasBeenUnblocked: 'engeli kaldırıldı',
       myAccount: 'Hesabım',
       editProfile: 'Profili Düzenle',
       settings: 'Ayarlar',
@@ -241,5 +241,3 @@ export const translations = {
       footerTagline: 'COMS — Dünya Çapında İletişim, Güvenlikle Güçlendirilmiş',
     },
   };
-
-    

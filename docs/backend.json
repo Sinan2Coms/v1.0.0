@@ -47,6 +47,11 @@
             "type": "array",
             "description": "A list of UIDs from whom this user has received a friend request.",
             "items": { "type": "string" }
+        },
+        "blockedUsers": {
+            "type": "array",
+            "description": "A list of UIDs of users that this user has blocked.",
+            "items": { "type": "string" }
         }
       },
       "required": ["uid", "email", "displayName", "status"]
@@ -121,5 +126,3 @@
     }
   }
 }
-
-    

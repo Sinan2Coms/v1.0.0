@@ -43,7 +43,6 @@ type UserListProps = {
   onUpdateProfile: (name: string, avatarUrl: string) => void;
   users: User[];
   channels: Channel[];
-  blockedUsers: string[];
   selectedChat: Chat | null;
   onSelectChat: (chat: Chat) => void;
   onSendFriendRequest: (user: User) => void;
@@ -51,6 +50,7 @@ type UserListProps = {
   onAcceptFriendRequest: (user: User) => void;
   onDeclineFriendRequest: (user: User) => void;
   onRemoveFriend: (user: User) => void;
+  onBlockUser: (user: User) => void;
   language: string;
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
@@ -72,9 +72,9 @@ const getStatusColor = (status: User['status']) => {
 };
 
 export function UserList({ 
-    currentUser, onUpdateProfile, users, channels, blockedUsers, 
+    currentUser, onUpdateProfile, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
-    onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, 
+    onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
     language, setLanguage, onOpenSettings, onOpenChangelog, t 
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
@@ -87,6 +87,7 @@ export function UserList({
   const friendIds = currentUser.friends || [];
   const requestsSentIds = currentUser.friendRequestsSent || [];
   const requestsReceivedIds = currentUser.friendRequestsReceived || [];
+  const blockedUserIds = currentUser.blockedUsers || [];
 
   const friends = users.filter(u => friendIds.includes(u.uid));
   const requests = users.filter(u => requestsReceivedIds.includes(u.uid));
@@ -119,28 +120,14 @@ export function UserList({
     const isFriend = friendIds.includes(user.uid);
     const isRequestSent = requestsSentIds.includes(user.uid);
     const isRequestReceived = requestsReceivedIds.includes(user.uid);
-
-    let actions;
-    if (isFriend) {
-        actions = <DropdownMenuItem onSelect={() => onRemoveFriend(user)}><UserMinus className="mr-2 h-4 w-4" /><span>{t.removeFriend}</span></DropdownMenuItem>;
-    } else if (isRequestSent) {
-        actions = <DropdownMenuItem onSelect={() => onCancelFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.cancelRequest}</span></DropdownMenuItem>;
-    } else if (isRequestReceived) {
-        actions = (
-            <>
-                <DropdownMenuItem onSelect={() => onAcceptFriendRequest(user)}><UserCheck className="mr-2 h-4 w-4" /><span>{t.acceptRequest}</span></DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => onDeclineFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.declineRequest}</span></DropdownMenuItem>
-            </>
-        );
-    } else {
-        actions = <DropdownMenuItem onSelect={() => onSendFriendRequest(user)}><UserPlus className="mr-2 h-4 w-4" /><span>{t.addFriend}</span></DropdownMenuItem>;
-    }
+    const isBlocked = blockedUserIds.includes(user.uid);
 
     return (
       <SidebarMenuItem key={user.uid}>
         <SidebarMenuButton
           onClick={() => onSelectChat(user)}
           isActive={selectedChat?.id === user.uid}
+          disabled={isBlocked}
         >
           <div className="relative">
             <Avatar className="h-6 w-6">
@@ -160,7 +147,26 @@ export function UserList({
             </SidebarMenuAction>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            {actions}
+            {isFriend && (
+                <DropdownMenuItem onSelect={() => onRemoveFriend(user)}><UserMinus className="mr-2 h-4 w-4" /><span>{t.removeFriend}</span></DropdownMenuItem>
+            )}
+            {isRequestSent && (
+                <DropdownMenuItem onSelect={() => onCancelFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.cancelRequest}</span></DropdownMenuItem>
+            )}
+            {isRequestReceived && (
+                <>
+                    <DropdownMenuItem onSelect={() => onAcceptFriendRequest(user)}><UserCheck className="mr-2 h-4 w-4" /><span>{t.acceptRequest}</span></DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => onDeclineFriendRequest(user)}><UserX className="mr-2 h-4 w-4" /><span>{t.declineRequest}</span></DropdownMenuItem>
+                </>
+            )}
+            {!isFriend && !isRequestSent && !isRequestReceived && (
+                <DropdownMenuItem onSelect={() => onSendFriendRequest(user)}><UserPlus className="mr-2 h-4 w-4" /><span>{t.addFriend}</span></DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => onBlockUser(user)}>
+                <ShieldX className="mr-2 h-4 w-4" />
+                <span>{isBlocked ? t.unblockUser : t.blockUser}</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
@@ -310,5 +316,3 @@ export function UserList({
     </>
   );
 }
-
-    

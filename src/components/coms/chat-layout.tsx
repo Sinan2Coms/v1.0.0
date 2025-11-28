@@ -40,7 +40,6 @@ export default function ChatLayout() {
 
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [blockedUsers, setBlockedUsers] = useState<string[]>([]);
   const [typingUsers, setTypingUsers] = useState<User[]>([]);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
@@ -181,6 +180,7 @@ export default function ChatLayout() {
         handleToggleScreenShare();
       }
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inVoiceChat, currentUser]);
 
   // Simulate other users joining/leaving voice chat
@@ -215,14 +215,14 @@ export default function ChatLayout() {
 
 
   const handleSelectChat = (chat: Chat) => {
-    if (chat.type !== 'channel' && blockedUsers.includes(chat.id)) {
-      toast({
-        title: "User Blocked",
-        description: `You have blocked ${chat.name}. Unblock them to see messages.`,
-        variant: 'destructive',
-      });
-      setSelectedChat(null);
-      return;
+    if (currentUser?.blockedUsers?.includes(chat.id)) {
+        toast({
+            title: "User Blocked",
+            description: `You have blocked ${chat.name}. Unblock them to see messages.`,
+            variant: 'destructive',
+        });
+        setSelectedChat(null);
+        return;
     }
     setSelectedChat(chat);
   };
@@ -240,28 +240,36 @@ export default function ChatLayout() {
     });
   }, [selectedChat, currentUser, firestore]);
 
-  const handleSendMessage = async (content: string, imageFile?: File) => {
+  const handleSendMessage = useCallback(async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
 
+    // Clear typing indicator
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     stopTyping();
 
-    const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
-        senderId: currentUser.uid,
-        timestamp: serverTimestamp(),
-        reactions: {},
-    };
+    let imageUrl: string | undefined = undefined;
 
-    if (content.trim()) {
-        messageData.content = content.trim();
-    }
-    
     try {
         if (imageFile) {
             toast({ title: t.featureUnderConstructionTitle, description: t.featureUnderConstructionDesc });
             return;
         }
 
+        const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
+            senderId: currentUser.uid,
+            timestamp: serverTimestamp(),
+            reactions: {},
+        };
+
+        if (content.trim()) {
+            messageData.content = content.trim();
+        }
+
+        if (imageUrl) {
+            messageData.imageUrl = imageUrl;
+        }
+
+        // Only send if there's content to send
         if (messageData.content || messageData.imageUrl) {
             const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
             addDoc(messagesCollection, messageData).catch(async (serverError) => {
@@ -281,7 +289,7 @@ export default function ChatLayout() {
             variant: "destructive",
         });
     }
-};
+}, [selectedChat, currentUser, firestore, stopTyping, t]);
 
   const handleTyping = () => {
     if (!selectedChat || !currentUser || !firestore) return;
@@ -409,20 +417,30 @@ export default function ChatLayout() {
         });
     };
 
+  const handleBlockUser = async (userToBlock: User) => {
+    if (!currentUser || !firestore) return;
+    const currentUserRef = doc(firestore, 'users', currentUser.uid);
+    const isBlocked = currentUser.blockedUsers?.includes(userToBlock.uid);
 
-  const handleBlockUser = (user: User) => {
-    setBlockedUsers(prev => {
-        const isBlocked = prev.includes(user.id);
+    const operation = isBlocked ? arrayRemove : arrayUnion;
+    const updateData = { blockedUsers: operation(userToBlock.uid) };
+
+    updateDoc(currentUserRef, updateData).then(() => {
         if (isBlocked) {
-            toast({ title: "User Unblocked", description: `${user.name} has been unblocked.` });
-            return prev.filter(id => id !== user.id);
+            toast({ title: t.unblockUser, description: `${userToBlock.displayName} ${t.hasBeenUnblocked}.` });
         } else {
-            toast({ title: "User Blocked", description: `${user.name} has been blocked.` });
-            if (selectedChat?.id === user.id) {
+            toast({ title: t.blockUser, description: `${userToBlock.displayName} ${t.hasBeenBlocked}.` });
+            if (selectedChat?.id === userToBlock.id) {
                 setSelectedChat(null);
             }
-            return [...prev, user.id];
         }
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: currentUserRef.path,
+            operation: 'update',
+            requestResourceData: updateData
+        });
+        errorEmitter.emit('permission-error', permissionError);
     });
   };
 
@@ -516,12 +534,12 @@ export default function ChatLayout() {
           selectedChat={selectedChat}
           users={users}
           channels={channels}
-          blockedUsers={blockedUsers}
           onSendFriendRequest={handleSendFriendRequest}
           onCancelFriendRequest={handleCancelFriendRequest}
           onAcceptFriendRequest={handleAcceptFriendRequest}
           onDeclineFriendRequest={handleDeclineFriendRequest}
           onRemoveFriend={handleRemoveFriend}
+          onBlockUser={handleBlockUser}
           language={language}
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
@@ -541,7 +559,7 @@ export default function ChatLayout() {
                   onTyping={handleTyping}
                   typingUsers={typingUsers}
                   onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                  isBlocked={!!(selectedChat && selectedChat.type !== 'channel' && blockedUsers.includes(selectedChat.id))}
+                  isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
                   onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
                   inVoiceChat={inVoiceChat}
                   t={t}
@@ -588,13 +606,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
-
-    
-
-    
-
-
-
-    

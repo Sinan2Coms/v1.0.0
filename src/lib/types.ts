@@ -13,6 +13,7 @@ export type User = {
   friends?: string[];
   friendRequestsSent?: string[];
   friendRequestsReceived?: string[];
+  blockedUsers?: string[];
 };
 
 export type Channel = {
@@ -36,5 +37,3 @@ export type Chat = User | Channel;
 export type TypingStatus = {
     [uid: string]: Timestamp;
 }
-
-    

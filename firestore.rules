@@ -1,10 +1,11 @@
+
 rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
     // Users can read all other user profiles. 
     // They can write to their own document entirely.
-    // They can also update the fields related to friendship on other user's documents.
+    // They can also update the fields related to friendship and blocking on other user's documents.
     match /users/{userId} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == userId;
