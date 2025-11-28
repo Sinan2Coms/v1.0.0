@@ -264,6 +264,18 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     cleanupConnections();
   }, [cleanupConnections]);
 
+  const stopScreenShare = useCallback(async () => {
+    if(!localStream || !userId) return;
+    
+    localStream.getTracks().forEach(track => track.stop());
+    setIsSharingScreen(false);
+    setUsersSharingScreen(prev => prev.filter(uid => uid !== userId));
+    
+    // Re-join with audio only to stop video sending
+    await joinRoom();
+
+  }, [localStream, userId, joinRoom]);
+
   const startScreenShare = useCallback(async () => {
     if (!userId || !roomId) return;
     
@@ -302,17 +314,6 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     }
   }, [userId, roomId, toast, stopScreenShare]);
 
-  const stopScreenShare = useCallback(async () => {
-    if(!localStream || !userId) return;
-    
-    localStream.getTracks().forEach(track => track.stop());
-    setIsSharingScreen(false);
-    setUsersSharingScreen(prev => prev.filter(uid => uid !== userId));
-    
-    // Re-join with audio only to stop video sending
-    await joinRoom();
-
-  }, [localStream, userId, joinRoom]);
   
   useEffect(() => {
     // Cleanup on component unmount
