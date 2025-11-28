@@ -59,22 +59,25 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
   }
 
   return (
-    <div ref={scrollRef} className="space-y-6 h-full overflow-y-auto">
+    <div ref={scrollRef} className="space-y-1 h-full overflow-y-auto pr-4">
       {messages.map((message, index) => {
         const isCurrentUser = message.senderId === currentUserId;
         const sender = findSender(message.senderId);
         
-        const isFirstInBlock = index === 0 || messages[index-1].senderId !== message.senderId;
-        const isLastInBlock = index === messages.length - 1 || messages[index+1].senderId !== message.senderId;
+        const prevMessage = messages[index - 1];
+        const nextMessage = messages[index + 1];
 
+        const isFirstInBlock = !prevMessage || prevMessage.senderId !== message.senderId;
+        const isLastInBlock = !nextMessage || nextMessage.senderId !== message.senderId;
+        
         const showAvatar = isLastInBlock;
 
         return (
           <div key={message.id}>
             <div
-              className={cn('group/message flex items-start gap-3 relative', isCurrentUser && 'flex-row-reverse')}
+              className={cn('group/message flex items-end gap-3 relative w-full', isCurrentUser && 'flex-row-reverse')}
             >
-              <div className={cn('w-8', !showAvatar && 'invisible')}>
+              <div className={cn('w-8 flex-shrink-0', !showAvatar && 'invisible')}>
                   {showAvatar && sender && (
                       <Avatar className="h-8 w-8">
                           <AvatarImage src={sender.photoURL} alt={sender.displayName} />
@@ -85,14 +88,13 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                 <div className={cn("flex items-center gap-2", isCurrentUser ? 'flex-row-reverse' : 'flex-row')}>
                     <div
                     className={cn(
-                        'max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2.5 relative',
+                        'max-w-xs md:max-w-md lg:max-w-lg px-4 py-2.5 relative',
                         isCurrentUser
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-secondary text-secondary-foreground',
-                        isFirstInBlock && !isCurrentUser && 'rounded-tl-none',
-                        isFirstInBlock && isCurrentUser && 'rounded-tr-none',
-                        isLastInBlock && !isCurrentUser && 'rounded-bl-none',
-                        isLastInBlock && isCurrentUser && 'rounded-br-none'
+                        'rounded-2xl',
+                        !isFirstInBlock && (isCurrentUser ? 'rounded-tr-md' : 'rounded-tl-md'),
+                        !isLastInBlock && (isCurrentUser ? 'rounded-br-md' : 'rounded-bl-md'),
                     )}
                     >
                     {isFirstInBlock && !isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
@@ -102,10 +104,10 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                             <Image src={message.imageUrl} alt="Sent image" fill className="object-cover cursor-pointer" onClick={() => window.open(message.imageUrl, '_blank')} />
                         </div>
                     )}
-                    {message.content && <p className="text-sm">{message.content}</p>}
+                    {message.content && <p className="text-sm break-words">{message.content}</p>}
 
                     {isLastInBlock && <p className={cn(
-                        "text-xs mt-1",
+                        "text-xs mt-1 text-right w-full",
                         isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
                         )}>{formatTimestamp(message.timestamp)}</p>}
                     
@@ -136,7 +138,7 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                     )}
                     </div>
 
-                    <div className="flex self-start opacity-0 group-hover/message:opacity-100 transition-opacity">
+                    <div className="flex self-center opacity-0 group-hover/message:opacity-100 transition-opacity">
                       <Popover>
                         <PopoverTrigger asChild>
                             <Button variant="ghost" size="icon" className='h-7 w-7 rounded-full'>
@@ -178,3 +180,5 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
     </div>
   );
 }
+
+    
