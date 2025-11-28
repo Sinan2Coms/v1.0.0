@@ -26,6 +26,7 @@ import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimest
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { useWebRTC } from '@/hooks/use-webrtc';
 
 
 export default function ChatLayout() {
@@ -44,9 +45,6 @@ export default function ChatLayout() {
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
   const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
-
-  const [screenShareStream, setScreenShareStream] = useState<MediaStream | null>(null);
-  const [isSharingScreen, setIsSharingScreen] = useState(false);
   
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
@@ -55,6 +53,18 @@ export default function ChatLayout() {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const voiceChannelId = channels.find(c => c.name === 'general')?.id;
+
+  const {
+    startScreenShare,
+    stopScreenShare,
+    isSharingScreen,
+    localStream,
+    remoteStream,
+    joinRoom,
+    leaveRoom,
+  } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -73,10 +83,8 @@ export default function ChatLayout() {
 
     const channelsCollection = collection(firestore, 'channels');
 
-    // Separate read from write. First, check if channels exist.
     getDocs(channelsCollection).then(snapshot => {
       if (snapshot.empty) {
-        // If no channels exist, create the default ones.
         const batch = writeBatch(firestore);
         const defaultChannels = [
             { id: 'general', name: 'general' },
@@ -98,7 +106,6 @@ export default function ChatLayout() {
       }
     });
     
-    // Then, set up the listener for real-time updates.
     const unsubChannels = onSnapshot(channelsCollection, (snapshot) => {
         const fetchedChannels = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id, type: 'channel' } as Channel));
         setChannels(fetchedChannels);
@@ -180,7 +187,6 @@ export default function ChatLayout() {
         handleToggleScreenShare();
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inVoiceChat, currentUser]);
 
   // Simulate other users joining/leaving voice chat
@@ -191,11 +197,9 @@ export default function ChatLayout() {
         setVoiceChatUsers(currentUsers => {
           const otherUsers = users.filter(u => u.id !== currentUser.id);
           if (Math.random() > 0.7 && currentUsers.length > 1) {
-            // Randomly remove a user
             const userToRemove = currentUsers.find(u => u.id !== currentUser.id);
             return userToRemove ? currentUsers.filter(u => u.id !== userToRemove.id) : currentUsers;
           } else if (Math.random() > 0.5 && currentUsers.length < otherUsers.length + 1) {
-            // Randomly add a user
             const usersNotInCall = otherUsers.filter(u => !currentUsers.some(cu => cu.id === u.id));
             if (usersNotInCall.length > 0) {
               const userToAdd = usersNotInCall[Math.floor(Math.random() * usersNotInCall.length)];
@@ -243,7 +247,6 @@ export default function ChatLayout() {
   const handleSendMessage = useCallback(async (content: string, imageFile?: File) => {
     if (!selectedChat || !currentUser || !firestore) return;
 
-    // Clear typing indicator
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     stopTyping();
 
@@ -270,7 +273,6 @@ export default function ChatLayout() {
             messageData.imageUrl = imageUrl;
         }
 
-        // Only send if there's content to send
         if (messageData.content || messageData.imageUrl) {
             const messagesCollection = collection(firestore, 'chats', selectedChat.id, 'messages');
             addDoc(messagesCollection, messageData).catch(async (serverError) => {
@@ -290,7 +292,7 @@ export default function ChatLayout() {
             variant: "destructive",
         });
     }
-}, [selectedChat, currentUser, firestore, storage, stopTyping, t]);
+}, [selectedChat, currentUser, firestore, storage, stopTyping]);
 
   const handleDeleteMessage = async (messageId: string) => {
     if (!selectedChat || !firestore) return;
@@ -460,35 +462,22 @@ export default function ChatLayout() {
   };
 
   const handleToggleVoiceChat = () => {
-    if (channels.find(c => c.name === 'general')) {
-      setInVoiceChat(prev => !prev);
-    }
+    setInVoiceChat(prev => {
+        const isJoining = !prev;
+        if (isJoining) {
+            joinRoom();
+        } else {
+            leaveRoom();
+        }
+        return isJoining;
+    });
   };
 
   const handleToggleScreenShare = async () => {
     if (isSharingScreen) {
-      // Stop sharing
-      screenShareStream?.getTracks().forEach(track => track.stop());
-      setScreenShareStream(null);
-      setIsSharingScreen(false);
+      stopScreenShare();
     } else {
-      // Start sharing
-      try {
-        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-        setScreenShareStream(stream);
-        setIsSharingScreen(true);
-        stream.getTracks()[0].addEventListener('ended', () => {
-          setIsSharingScreen(false);
-          setScreenShareStream(null);
-        });
-      } catch (error) {
-        console.error("Error starting screen share:", error);
-        toast({
-          title: "Screen Share Failed",
-          description: "Could not start screen sharing. Please check browser permissions.",
-          variant: "destructive",
-        });
-      }
+      await startScreenShare();
     }
   };
 
@@ -558,6 +547,8 @@ export default function ChatLayout() {
     );
   }
 
+  const streamToShow = isSharingScreen ? localStream : remoteStream;
+
 
   return (
     <SidebarProvider>
@@ -584,8 +575,8 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <div className="flex h-full">
-            {isSharingScreen && screenShareStream ? (
-                <ScreenShareView stream={screenShareStream} />
+            {streamToShow ? (
+                <ScreenShareView stream={streamToShow} />
             ) : (
                 <ChatView
                   chat={selectedChat}

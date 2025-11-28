@@ -31,5 +31,10 @@ service cloud.firestore {
     match /typing/{chatId} {
       allow read, write: if request.auth != null;
     }
+
+    // WebRTC signaling rules
+    match /webrtc/{sessionId}/{peerType}/{peerId} {
+      allow read, write, delete: if request.auth != null;
+    }
   }
 }

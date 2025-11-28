@@ -102,6 +102,14 @@
         "description": "Represents the typing state of users in a chat.",
         "type": "object",
         "properties": {}
+    },
+    "WebRTCSession": {
+        "title": "WebRTC Session",
+        "description": "Signaling data for a WebRTC connection.",
+        "type": "object",
+        "properties": {
+            "id": { "type": "string" }
+        }
     }
   },
   "auth": {
@@ -123,6 +131,10 @@
     "/typing/{chatId}": {
         "schema": { "$ref": "#/entities/TypingStatus" },
         "description": "Stores the typing status of users for a given chat. Document fields are dynamic user UIDs."
+    },
+    "/webrtc/{sessionId}/{peerType}/{peerId}": {
+        "schema": { "$ref": "#/entities/WebRTCSession" },
+        "description": "Stores WebRTC signaling data (offers, answers, candidates)."
     }
   }
 }

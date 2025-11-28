@@ -11,7 +11,7 @@ export function ScreenShareView({ stream }: ScreenShareViewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    if (videoRef.current) {
+    if (videoRef.current && stream) {
       videoRef.current.srcObject = stream;
     }
   }, [stream]);
@@ -22,6 +22,7 @@ export function ScreenShareView({ stream }: ScreenShareViewProps) {
         ref={videoRef}
         className="h-full w-full object-contain"
         autoPlay
+        playsInline
         muted
       />
     </div>
