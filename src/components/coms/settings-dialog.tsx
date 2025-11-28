@@ -15,6 +15,8 @@ import { translations } from '@/lib/translations';
 import { Mic, Volume2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Progress } from '../ui/progress';
+import { Switch } from '../ui/switch';
+import { Separator } from '../ui/separator';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -38,6 +40,19 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
   const animationFrameRef = useRef<number | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
 
+  const [showUpdateNotifications, setShowUpdateNotifications] = useState(true);
+
+  useEffect(() => {
+    const show = localStorage.getItem('showUpdateNotifications') !== 'false';
+    setShowUpdateNotifications(show);
+  }, []);
+
+  const handleNotificationToggle = (checked: boolean) => {
+    setShowUpdateNotifications(checked);
+    localStorage.setItem('showUpdateNotifications', String(checked));
+    // Dispatch a storage event to notify other components
+    window.dispatchEvent(new Event('storage'));
+  };
 
   useEffect(() => {
     const getDevices = async () => {
@@ -77,9 +92,7 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
         const source = audioContext.createMediaStreamSource(stream);
         sourceRef.current = source;
         
-        // Connect to analyser for visualization
         source.connect(analyser);
-        // Connect to destination for playback
         source.connect(audioContext.destination);
 
         analyser.fftSize = 256;
@@ -184,6 +197,19 @@ export function SettingsDialog({ open, onOpenChange, t }: SettingsDialogProps) {
                         <Slider value={[outputVolume]} onValueChange={(v) => setOutputVolume(v[0])} max={100} step={1} />
                     </div>
                 </div>
+            </div>
+             <Separator />
+             <h3 className="font-semibold">{t.notifications}</h3>
+              <div className="flex items-center justify-between space-x-2">
+                <div className='space-y-0.5'>
+                    <Label htmlFor="update-notifications">{t.updateNotifications}</Label>
+                    <p className='text-xs text-muted-foreground'>{t.updateNotificationsDesc}</p>
+                </div>
+                <Switch
+                    id="update-notifications"
+                    checked={showUpdateNotifications}
+                    onCheckedChange={handleNotificationToggle}
+                />
             </div>
         </div>
       </DialogContent>

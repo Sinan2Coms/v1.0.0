@@ -81,6 +81,7 @@ export function UserList({
   const [mounted, setMounted] = useState(false);
   const [search, setSearch] = useState('');
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
   const auth = useAuth();
   const router = useRouter();
 
@@ -109,7 +110,31 @@ export function UserList({
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+
+    const checkUpdates = () => {
+        const showNotifications = localStorage.getItem('showUpdateNotifications') !== 'false';
+        if (showNotifications) {
+            const latestVersion = t.changelog[0]?.version;
+            const lastSeenVersion = localStorage.getItem('lastSeenVersion');
+            if (latestVersion && latestVersion !== lastSeenVersion) {
+                setShowUpdate(true);
+            }
+        }
+    };
+    checkUpdates();
+
+    window.addEventListener('storage', checkUpdates);
+
+    return () => {
+        window.removeEventListener('storage', checkUpdates);
+    };
+  }, [t.changelog]);
+
+  const handleOpenChangelog = () => {
+    onOpenChangelog();
+    localStorage.setItem('lastSeenVersion', t.changelog[0]?.version);
+    setShowUpdate(false);
+  }
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -296,9 +321,10 @@ export function UserList({
                     <DropdownMenuItem onSelect={onOpenSettings}>
                         {t.settings}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={onOpenChangelog}>
+                    <DropdownMenuItem onSelect={handleOpenChangelog} className="relative">
                       <Gift className="mr-2 h-4 w-4" />
                       <span>{t.whatsNew}</span>
+                      {showUpdate && <span className="absolute right-2 h-2 w-2 rounded-full bg-primary" />}
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem className="text-destructive" onClick={handleLogout}>
