@@ -32,16 +32,24 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
   }
 
   const handleAttachClick = () => {
-    toast({
-      title: t.featureUnderConstructionTitle,
-      description: t.featureUnderConstructionDesc,
-    });
+    fileInputRef.current?.click();
   }
 
   const processFile = (file: File) => {
-    // This functionality is disabled for now.
-    handleAttachClick();
-    return;
+    if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        toast({
+            title: "Image too large",
+            description: "Please select an image smaller than 5MB.",
+            variant: 'destructive'
+        });
+        return;
+    }
+    setImageFile(file);
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        setImagePreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -69,8 +77,8 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (content.trim() && !disabled) {
-      onSendMessage(content.trim());
+    if ((content.trim() || imageFile) && !disabled) {
+      onSendMessage(content.trim(), imageFile || undefined);
       setContent('');
       handleRemoveImage();
     }
@@ -127,7 +135,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
                 onChange={handleFileChange}
                 className="hidden"
                 accept="image/*"
-                disabled={true}
+                disabled={disabled}
             />
             <Button
             type="submit"
@@ -143,3 +151,5 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     </div>
   );
 }
+
+    

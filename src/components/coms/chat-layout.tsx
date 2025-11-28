@@ -251,8 +251,9 @@ export default function ChatLayout() {
 
     try {
         if (imageFile) {
-            toast({ title: t.featureUnderConstructionTitle, description: t.featureUnderConstructionDesc });
-            return;
+            const storageRef = ref(storage, `chat-images/${selectedChat.id}/${Date.now()}_${imageFile.name}`);
+            const snapshot = await uploadBytes(storageRef, imageFile);
+            imageUrl = await getDownloadURL(snapshot.ref);
         }
 
         const messageData: Partial<Message> & { senderId: string; timestamp: any } = {
@@ -289,7 +290,7 @@ export default function ChatLayout() {
             variant: "destructive",
         });
     }
-}, [selectedChat, currentUser, firestore, stopTyping, t]);
+}, [selectedChat, currentUser, firestore, storage, stopTyping, t]);
 
   const handleDeleteMessage = async (messageId: string) => {
     if (!selectedChat || !firestore) return;
@@ -465,10 +466,30 @@ export default function ChatLayout() {
   };
 
   const handleToggleScreenShare = async () => {
-    toast({
-        title: t.featureUnderConstructionTitle,
-        description: t.featureUnderConstructionDesc,
-    });
+    if (isSharingScreen) {
+      // Stop sharing
+      screenShareStream?.getTracks().forEach(track => track.stop());
+      setScreenShareStream(null);
+      setIsSharingScreen(false);
+    } else {
+      // Start sharing
+      try {
+        const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+        setScreenShareStream(stream);
+        setIsSharingScreen(true);
+        stream.getTracks()[0].addEventListener('ended', () => {
+          setIsSharingScreen(false);
+          setScreenShareStream(null);
+        });
+      } catch (error) {
+        console.error("Error starting screen share:", error);
+        toast({
+          title: "Screen Share Failed",
+          description: "Could not start screen sharing. Please check browser permissions.",
+          variant: "destructive",
+        });
+      }
+    }
   };
 
 
@@ -621,3 +642,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
