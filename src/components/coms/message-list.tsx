@@ -63,7 +63,11 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
       {messages.map((message, index) => {
         const isCurrentUser = message.senderId === currentUserId;
         const sender = findSender(message.senderId);
-        const showAvatar = !isCurrentUser && (index === 0 || messages[index-1].senderId !== message.senderId);
+        
+        const isFirstInBlock = index === 0 || messages[index-1].senderId !== message.senderId;
+        const isLastInBlock = index === messages.length - 1 || messages[index+1].senderId !== message.senderId;
+
+        const showAvatar = isLastInBlock;
 
         return (
           <div key={message.id}>
@@ -83,11 +87,15 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                     className={cn(
                         'max-w-xs md:max-w-md lg:max-w-lg rounded-lg px-4 py-2.5 relative',
                         isCurrentUser
-                        ? 'bg-primary text-primary-foreground rounded-br-none'
-                        : 'bg-secondary text-secondary-foreground rounded-bl-none'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-secondary text-secondary-foreground',
+                        isFirstInBlock && !isCurrentUser && 'rounded-tl-none',
+                        isFirstInBlock && isCurrentUser && 'rounded-tr-none',
+                        isLastInBlock && !isCurrentUser && 'rounded-bl-none',
+                        isLastInBlock && isCurrentUser && 'rounded-br-none'
                     )}
                     >
-                    {!isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
+                    {isFirstInBlock && !isCurrentUser && sender && <p className="text-xs font-semibold mb-1">{sender.displayName}</p>}
                     
                     {message.imageUrl && (
                         <div className="relative w-full aspect-video rounded-md mb-2 overflow-hidden">
@@ -96,10 +104,10 @@ export function MessageList({ messages, onReaction, onDeleteMessage, allUsers, c
                     )}
                     {message.content && <p className="text-sm">{message.content}</p>}
 
-                    <p className={cn(
+                    {isLastInBlock && <p className={cn(
                         "text-xs mt-1",
                         isCurrentUser ? "text-primary-foreground/70" : "text-muted-foreground"
-                        )}>{formatTimestamp(message.timestamp)}</p>
+                        )}>{formatTimestamp(message.timestamp)}</p>}
                     
                     {message.reactions && Object.keys(message.reactions).length > 0 && (
                         <div className={cn("absolute -bottom-3 flex gap-1", isCurrentUser ? "right-2" : "left-2")}>
