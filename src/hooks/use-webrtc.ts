@@ -36,8 +36,172 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
   const [usersSharingScreen, setUsersSharingScreen] = useState<string[]>([]);
   const callIdsRef = useRef<Map<string, string>>(new Map());
   const [connectedUsers, setConnectedUsers] = useState<string[]>([]);
-  const presenceRef = useRef<() => void>();
-  const callsRef = useRef<() => void>();
+  const presenceCleanupRef = useRef<() => void>();
+  const callsCleanupRef = useRef<() => void>();
+  const keepaliveIntervalRef = useRef<NodeJS.Timeout>();
+
+
+  const handleIncomingCall = useCallback(async (callId: string, callData: any, stream: MediaStream) => {
+    const callerId = callData.callerId;
+    if (!roomId || !userId || peerConnectionsRef.current.has(callerId)) return;
+
+    const pc = new RTCPeerConnection(ICE_SERVERS);
+    peerConnectionsRef.current.set(callerId, pc);
+    callIdsRef.current.set(callerId, callId);
+    
+    stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
+    pc.ontrack = (event) => {
+        const remoteStream = event.streams[0];
+        setRemoteStreams(prev => new Map(prev).set(callerId, remoteStream));
+        
+        if (remoteStream.getVideoTracks().length > 0) {
+            setUsersSharingScreen(prev => [...new Set([...prev, callerId])]);
+            remoteStream.getVideoTracks().forEach(track => {
+                track.onended = () => {
+                    setUsersSharingScreen(prev => prev.filter(id => id !== callerId));
+                };
+            });
+        }
+    };
+    
+    const offerDescription = new RTCSessionDescription(callData.offer);
+    await pc.setRemoteDescription(offerDescription);
+
+    const answerDescription = await pc.createAnswer();
+    await pc.setLocalDescription(answerDescription);
+
+    const answer = { type: answerDescription.type, sdp: answerDescription.sdp };
+    await updateDoc(doc(firestore, 'webrtc', roomId, 'calls', callId), { answer });
+
+    pc.onicecandidate = (event) => {
+        event.candidate && addDoc(collection(doc(firestore, 'webrtc', roomId, 'calls', callId), 'calleeCandidates'), event.candidate.toJSON());
+    };
+
+    onSnapshot(collection(doc(firestore, 'webrtc', roomId, 'calls', callId), 'callerCandidates'), (iceSnapshot) => {
+        iceSnapshot.docChanges().forEach((iceChange) => {
+            if (iceChange.type === 'added') {
+                pc.addIceCandidate(new RTCIceCandidate(iceChange.doc.data()));
+            }
+        });
+    });
+  }, [firestore, roomId, userId]);
+
+  const callUser = useCallback(async (targetUserId: string, stream: MediaStream) => {
+    if (!userId || !roomId || peerConnectionsRef.current.has(targetUserId)) return;
+    
+    const pc = new RTCPeerConnection(ICE_SERVERS);
+    peerConnectionsRef.current.set(targetUserId, pc);
+
+    stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
+    pc.ontrack = (event) => {
+        const remoteStream = event.streams[0];
+        setRemoteStreams(prev => new Map(prev).set(targetUserId, remoteStream));
+        
+        if (remoteStream.getVideoTracks().length > 0) {
+            setUsersSharingScreen(prev => [...new Set([...prev, targetUserId])]);
+            remoteStream.getVideoTracks().forEach(track => {
+                track.onended = () => {
+                    setUsersSharingScreen(prev => prev.filter(id => id !== targetUserId));
+                };
+            });
+        }
+    };
+    
+    const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
+    const callDocRef = await addDoc(callsCollection, { callerId: userId, calleeId: targetUserId });
+    callIdsRef.current.set(targetUserId, callDocRef.id);
+
+    pc.onicecandidate = (event) => {
+        event.candidate && addDoc(collection(callDocRef, 'callerCandidates'), event.candidate.toJSON());
+    };
+    
+    const offerDescription = await pc.createOffer();
+    await pc.setLocalDescription(offerDescription);
+    
+    const offer = { sdp: offerDescription.sdp, type: offerDescription.type };
+    await updateDoc(callDocRef, { offer });
+
+    const unsubAnswer = onSnapshot(callDocRef, async (snapshot) => {
+        const data = snapshot.data();
+        if (!pc.currentRemoteDescription && data?.answer) {
+            unsubAnswer();
+            const answerDescription = new RTCSessionDescription(data.answer);
+            await pc.setRemoteDescription(answerDescription);
+        }
+    });
+    
+    onSnapshot(collection(callDocRef, 'calleeCandidates'), (snapshot) => {
+        snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+                pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
+            }
+        });
+    });
+  }, [userId, roomId, firestore]);
+
+  const setupPresenceAndSignaling = useCallback(async (stream: MediaStream) => {
+    if (!userId || !roomId) return;
+    
+    // Set presence
+    const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
+    await setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() });
+    
+    // Keepalive
+    if (keepaliveIntervalRef.current) clearInterval(keepaliveIntervalRef.current);
+    keepaliveIntervalRef.current = setInterval(() => {
+        if(document.visibilityState === 'visible') {
+            setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
+        }
+    }, 15000);
+
+    // Listen for other users
+    const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
+    if (presenceCleanupRef.current) presenceCleanupRef.current();
+    presenceCleanupRef.current = onSnapshot(presenceCollection, (snapshot) => {
+        const currentPeers = new Set<string>();
+        snapshot.forEach((doc) => {
+            const data = doc.data();
+            const isOnline = data.online && (new Date().getTime() - data.timestamp?.toDate().getTime()) < 30000;
+            if (isOnline && doc.id !== userId) {
+                currentPeers.add(doc.id);
+            }
+        });
+        
+        setConnectedUsers(Array.from(currentPeers).concat(userId));
+        
+        currentPeers.forEach(peerId => {
+            if (!peerConnectionsRef.current.has(peerId)) {
+                callUser(peerId, stream);
+            }
+        });
+
+        peerConnectionsRef.current.forEach((pc, peerId) => {
+            if (!currentPeers.has(peerId)) {
+                pc.close();
+                peerConnectionsRef.current.delete(peerId);
+                setRemoteStreams(prev => {
+                    const newMap = new Map(prev);
+                    newMap.delete(peerId);
+                    return newMap;
+                });
+            }
+        });
+    });
+
+    // Listen for incoming calls
+    const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
+    const incomingCallsQuery = query(callsCollection, where('calleeId', '==', userId));
+    if (callsCleanupRef.current) callsCleanupRef.current();
+    callsCleanupRef.current = onSnapshot(incomingCallsQuery, (snapshot) => {
+        snapshot.docChanges().forEach(async (change) => {
+            if (change.type === 'added') {
+                await handleIncomingCall(change.doc.id, change.doc.data(), stream);
+            }
+        });
+    });
+  }, [userId, roomId, firestore, callUser, handleIncomingCall]);
 
   const cleanupConnections = useCallback(async () => {
     localStream?.getTracks().forEach((track) => track.stop());
@@ -52,11 +216,12 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     setConnectedUsers([]);
     callIdsRef.current.clear();
 
-    // Unsubscribe from Firestore listeners
-    if (presenceRef.current) presenceRef.current();
-    if (callsRef.current) callsRef.current();
-    presenceRef.current = undefined;
-    callsRef.current = undefined;
+    if (presenceCleanupRef.current) presenceCleanupRef.current();
+    if (callsCleanupRef.current) callsCleanupRef.current();
+    if (keepaliveIntervalRef.current) clearInterval(keepaliveIntervalRef.current);
+    presenceCleanupRef.current = undefined;
+    callsCleanupRef.current = undefined;
+    keepaliveIntervalRef.current = undefined;
 
     if (userId && roomId) {
         const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
@@ -83,187 +248,17 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     }
   }, [localStream, userId, roomId, firestore]);
 
-  
-  const setupPresenceAndSignaling = useCallback(async (stream: MediaStream) => {
-    if (!userId || !roomId) return;
-    
-    const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
-    await setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() });
-    const keepaliveInterval = setInterval(() => {
-        if(document.visibilityState === 'visible') {
-            setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
-        }
-    }, 15000);
-
-    // Listen for other users
-    const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
-    presenceRef.current = onSnapshot(presenceCollection, (snapshot) => {
-        const currentPeers = new Set<string>();
-        snapshot.forEach((doc) => {
-            const data = doc.data();
-            const isOnline = data.online && (new Date().getTime() - data.timestamp?.toDate().getTime()) < 30000;
-            if (isOnline && doc.id !== userId) {
-                currentPeers.add(doc.id);
-            }
-        });
-
-        // Connect to new peers
-        currentPeers.forEach(peerId => {
-            if (!peerConnectionsRef.current.has(peerId)) {
-                callUser(peerId, stream);
-            }
-        });
-
-        // Disconnect from old peers
-        peerConnectionsRef.current.forEach((pc, peerId) => {
-            if (!currentPeers.has(peerId)) {
-                pc.close();
-                peerConnectionsRef.current.delete(peerId);
-                setRemoteStreams(prev => {
-                    const newMap = new Map(prev);
-                    newMap.delete(peerId);
-                    return newMap;
-                });
-            }
-        });
-
-        setConnectedUsers(Array.from(currentPeers).concat(userId));
-    });
-
-    // Listen for incoming calls
-    const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
-    const incomingCallsQuery = query(callsCollection, where('calleeId', '==', userId));
-    callsRef.current = onSnapshot(incomingCallsQuery, (snapshot) => {
-        snapshot.docChanges().forEach(async (change) => {
-            if (change.type === 'added') {
-                await handleIncomingCall(change.doc.id, change.doc.data(), stream);
-            }
-        });
-    });
-
-    return () => {
-        clearInterval(keepaliveInterval);
-    };
-
-  }, [userId, roomId, firestore]);
-  
-
-  const handleIncomingCall = useCallback(async (callId: string, callData: any, stream: MediaStream) => {
-    const callerId = callData.callerId;
-    if (peerConnectionsRef.current.has(callerId)) return;
-
-    const pc = new RTCPeerConnection(ICE_SERVERS);
-    peerConnectionsRef.current.set(callerId, pc);
-    callIdsRef.current.set(callerId, callId);
-    
-    stream.getTracks().forEach(track => pc.addTrack(track, stream));
-
-    pc.ontrack = (event) => {
-        const remoteStream = event.streams[0];
-        setRemoteStreams(prev => new Map(prev).set(callerId, remoteStream));
-        
-        if (remoteStream.getVideoTracks().length > 0) {
-            setUsersSharingScreen(prev => [...new Set([...prev, callerId])]);
-        } else {
-            remoteStream.getVideoTracks().forEach(track => {
-                track.onended = () => {
-                    setUsersSharingScreen(prev => prev.filter(id => id !== callerId));
-                };
-            });
-        }
-    };
-    
-    const offerDescription = new RTCSessionDescription(callData.offer);
-    await pc.setRemoteDescription(offerDescription);
-
-    const answerDescription = await pc.createAnswer();
-    await pc.setLocalDescription(answerDescription);
-
-    const answer = { type: answerDescription.type, sdp: answerDescription.sdp };
-    await updateDoc(doc(firestore, 'webrtc', roomId!, 'calls', callId), { answer });
-
-    pc.onicecandidate = (event) => {
-        event.candidate && addDoc(collection(doc(firestore, 'webrtc', roomId!, 'calls', callId), 'calleeCandidates'), event.candidate.toJSON());
-    };
-
-    onSnapshot(collection(doc(firestore, 'webrtc', roomId!, 'calls', callId), 'callerCandidates'), (iceSnapshot) => {
-        iceSnapshot.docChanges().forEach((iceChange) => {
-            if (iceChange.type === 'added') {
-                pc.addIceCandidate(new RTCIceCandidate(iceChange.doc.data()));
-            }
-        });
-    });
-  }, [firestore, roomId]);
-
-
   const joinRoom = useCallback(async () => {
     if (!userId || !roomId) return;
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
         setLocalStream(stream);
-        setupPresenceAndSignaling(stream);
+        await setupPresenceAndSignaling(stream);
     } catch (error) {
         console.error("Could not join room:", error);
         toast({ title: 'Error', description: 'Could not access microphone.', variant: 'destructive' });
     }
   }, [userId, roomId, setupPresenceAndSignaling, toast]);
-  
-  
-  const callUser = useCallback(async (targetUserId: string, stream: MediaStream) => {
-    if (!userId || !roomId) return;
-    
-    const pc = new RTCPeerConnection(ICE_SERVERS);
-    peerConnectionsRef.current.set(targetUserId, pc);
-
-    stream.getTracks().forEach(track => pc.addTrack(track, stream));
-
-    pc.ontrack = (event) => {
-        const remoteStream = event.streams[0];
-        setRemoteStreams(prev => new Map(prev).set(targetUserId, remoteStream));
-        
-        if (remoteStream.getVideoTracks().length > 0) {
-            setUsersSharingScreen(prev => [...new Set([...prev, targetUserId])]);
-        } else {
-             remoteStream.getVideoTracks().forEach(track => {
-                track.onended = () => {
-                    setUsersSharingScreen(prev => prev.filter(id => id !== targetUserId));
-                };
-            });
-        }
-    };
-    
-    const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
-    const callDocRef = await addDoc(callsCollection, { callerId: userId, calleeId: targetUserId });
-    callIdsRef.current.set(targetUserId, callDocRef.id);
-
-    pc.onicecandidate = (event) => {
-        event.candidate && addDoc(collection(callDocRef, 'callerCandidates'), event.candidate.toJSON());
-    };
-    
-    const offerDescription = await pc.createOffer();
-    await pc.setLocalDescription(offerDescription);
-    
-    const offer = { sdp: offerDescription.sdp, type: offerDescription.type };
-    await updateDoc(callDocRef, { offer });
-
-    const unsubAnswer = onSnapshot(callDocRef, async (snapshot) => {
-        const data = snapshot.data();
-        if (!pc.currentRemoteDescription && data?.answer) {
-            unsubAnswer(); // Unsubscribe after getting the answer
-            const answerDescription = new RTCSessionDescription(data.answer);
-            await pc.setRemoteDescription(answerDescription);
-        }
-    });
-    
-    const unsubCalleeCandidates = onSnapshot(collection(callDocRef, 'calleeCandidates'), (snapshot) => {
-        snapshot.docChanges().forEach((change) => {
-            if (change.type === 'added') {
-                pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
-            }
-        });
-    });
-
-  }, [userId, roomId, firestore]);
 
   const leaveRoom = useCallback(() => {
     cleanupConnections();
@@ -286,7 +281,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         
         peerConnectionsRef.current.forEach(pc => {
             const videoSender = pc.getSenders().find(s => s.track?.kind === 'video');
-            if (videoSender) {
+            if (videoSender && videoTrack) {
                 videoSender.replaceTrack(videoTrack);
             } else if (videoTrack) {
                 pc.addTrack(videoTrack, screenStream);
@@ -300,34 +295,31 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             }
         });
 
-        setLocalStream(prevStream => {
-            // Don't stop previous stream tracks, just replace them for the UI
-            return screenStream;
-        });
-
+        setLocalStream(screenStream);
     } catch (error) {
         console.error("Error starting screen share:", error);
         toast({ title: "Screen Share Failed", description: "Could not start screen sharing.", variant: "destructive" });
     }
-  }, [userId, roomId, toast]);
+  }, [userId, roomId, toast, stopScreenShare]);
 
   const stopScreenShare = useCallback(async () => {
     if(!localStream || !userId) return;
     
-    localStream.getTracks().filter(t => t.kind === 'video').forEach(track => track.stop());
+    localStream.getTracks().forEach(track => track.stop());
     setIsSharingScreen(false);
     setUsersSharingScreen(prev => prev.filter(uid => uid !== userId));
     
-    // We revert to just the audio track. The audio from the screen share will stop automatically.
-    // The original audio track should still be in the peer connections.
-    peerConnectionsRef.current.forEach(pc => {
-        const videoSender = pc.getSenders().find(s => s.track?.kind === 'video');
-        if(videoSender) {
-            pc.removeTrack(videoSender);
-        }
-    });
+    // Re-join with audio only to stop video sending
+    await joinRoom();
 
-  }, [localStream, userId]);
+  }, [localStream, userId, joinRoom]);
+  
+  useEffect(() => {
+    // Cleanup on component unmount
+    return () => {
+      cleanupConnections();
+    };
+  }, [cleanupConnections]);
 
   return {
     localStream,
