@@ -43,6 +43,16 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.0',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Multi-user voice chat is now fully functional in the \'general\' channel. Join and talk with your friends in real-time!' },
+            { type: 'feature', description: 'Screen sharing is now live! Broadcast your screen to everyone in the voice channel.' },
+            { type: 'update', description: 'Complete WebRTC integration for robust peer-to-peer communication.' },
+            { type: 'fix', description: 'Fixed an infinite loading bug caused by incomplete WebRTC logic.' },
+          ]
+        },
+        {
           version: '1.7.6',
           date: 'July 2024',
           changes: [
@@ -183,6 +193,16 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.0',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Çok kullanıcılı sesli sohbet artık \'genel\' kanalında tam olarak işlevsel. Katılın ve arkadaşlarınızla gerçek zamanlı konuşun!' },
+            { type: 'feature', description: 'Ekran paylaşımı artık canlı! Ekranınızı sesli kanaldaki herkese yayınlayın.' },
+            { type: 'update', description: 'Sağlam eşler arası iletişim için tam WebRTC entegrasyonu.' },
+            { type: 'fix', description: 'Eksik WebRTC mantığından kaynaklanan sonsuz yükleme hatası düzeltildi.' },
+          ]
+        },
         {
           version: '1.7.6',
           date: 'Temmuz 2024',
