@@ -26,7 +26,7 @@ export const translations = {
           version: '1.7.5',
           date: 'July 2024',
           changes: [
-            { type: 'feature', description: 'Added the foundation for screen sharing within voice calls, including a "Share Screen" button and local preview.' },
+            { type: 'update', description: 'Temporarily disabled image and screen sharing features to address a persistent bug. They will be re-enabled once a reliable fix is implemented.' },
           ]
         },
         {
@@ -81,6 +81,8 @@ export const translations = {
       noDevice: 'No device',
       testMic: 'Test Mic',
       stopTest: 'Stop Test',
+      featureUnderConstructionTitle: 'Feature Under Construction',
+      featureUnderConstructionDesc: 'Image sending is being improved and will be available soon.',
       loginTitle: 'Login',
       loginDescription: 'Enter your email below to login to your account',
       emailLabel: 'Email',
@@ -127,7 +129,7 @@ export const translations = {
           version: '1.7.5',
           date: 'Temmuz 2024',
           changes: [
-            { type: 'feature', description: 'Sesli görüşmelerde ekran paylaşımının temelleri, "Ekran Paylaş" düğmesi ve yerel önizleme dahil olmak üzere eklendi.' },
+            { type: 'update', description: 'Kalıcı bir hatayı gidermek için resim ve ekran paylaşımı özellikleri geçici olarak devre dışı bırakıldı. Güvenilir bir düzeltme uygulandığında yeniden etkinleştirilecektir.' },
           ]
         },
         {
@@ -182,6 +184,8 @@ export const translations = {
       noDevice: 'Cihaz yok',
       testMic: 'Mikrofonu Test Et',
       stopTest: 'Testi Durdur',
+      featureUnderConstructionTitle: 'Özellik Yapım Aşamasında',
+      featureUnderConstructionDesc: 'Resim gönderme özelliği geliştiriliyor ve yakında kullanıma sunulacak.',
       loginTitle: 'Giriş Yap',
       loginDescription: 'Hesabınıza giriş yapmak için e-postanızı girin',
       emailLabel: 'E-posta',

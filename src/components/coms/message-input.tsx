@@ -33,8 +33,8 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
 
   const handleAttachClick = () => {
     toast({
-      title: "Feature Under Construction",
-      description: "Image sending is being improved and will be available soon.",
+      title: t.featureUnderConstructionTitle,
+      description: t.featureUnderConstructionDesc,
     });
   }
 
@@ -42,14 +42,6 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     // This functionality is disabled for now.
     handleAttachClick();
     return;
-      if (file && file.type.startsWith('image/')) {
-          setImageFile(file);
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            setImagePreview(reader.result as string);
-          };
-          reader.readAsDataURL(file);
-      }
   }
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
