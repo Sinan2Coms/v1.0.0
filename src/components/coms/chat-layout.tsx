@@ -184,8 +184,8 @@ export default function ChatLayout() {
 
   useEffect(() => {
     if (inVoiceChat && currentUser) {
-      const allUsersInApp = [currentUser, ...users];
-      const voiceUsers = allUsersInApp.filter(u => connectedUsers.includes(u.uid));
+      const allKnownUsers = [currentUser, ...users];
+      const voiceUsers = allKnownUsers.filter(u => connectedUsers.includes(u.uid));
       setVoiceChatUsers(voiceUsers);
     } else {
       setVoiceChatUsers([]);
