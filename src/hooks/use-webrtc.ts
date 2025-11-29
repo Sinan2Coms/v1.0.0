@@ -143,7 +143,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
   }
 
   const joinRoom = useCallback(async () => {
-    if (!userId || !roomId || !firestore) return;
+    if (!userId || !roomId || !firestore) return false;
 
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
@@ -228,17 +228,21 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             }
         };
 
+        return true;
+
     } catch (error: any) {
         console.error("Could not join room:", error);
-        if (error.name === 'NotAllowedError') {
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
             toast({
               title: "Microphone Access Denied",
-              description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings.",
+              description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings and allow access.",
               variant: "destructive",
+              duration: 9000,
             });
         } else {
-            toast({ title: 'Error', description: 'Could not access microphone.', variant: 'destructive' });
+            toast({ title: 'Error', description: 'Could not access your microphone. Please ensure it is connected and not in use by another application.', variant: 'destructive', duration: 9000 });
         }
+        return false;
     }
   }, [userId, roomId, firestore, toast]);
 
@@ -325,3 +329,4 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
 }
 
     
+  

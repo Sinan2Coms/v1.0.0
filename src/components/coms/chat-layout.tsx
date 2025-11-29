@@ -444,17 +444,17 @@ export default function ChatLayout() {
     });
   };
 
-  const handleToggleVoiceChat = () => {
-    setInVoiceChat(prev => {
-        const isJoining = !prev;
-        if (isJoining) {
-            joinRoom();
-        } else {
-            leaveRoom();
-            setViewingScreenShareOf(null);
+  const handleToggleVoiceChat = async () => {
+    if (inVoiceChat) {
+        leaveRoom();
+        setInVoiceChat(false);
+        setViewingScreenShareOf(null);
+    } else {
+        const success = await joinRoom();
+        if (success) {
+            setInVoiceChat(true);
         }
-        return isJoining;
-    });
+    }
   };
 
   const handleToggleScreenShare = async () => {
@@ -657,3 +657,4 @@ export default function ChatLayout() {
 }
 
     
+  
