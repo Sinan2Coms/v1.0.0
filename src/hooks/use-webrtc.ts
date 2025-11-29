@@ -113,7 +113,6 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             }
              const videoSender = pc.getSenders().find(s => s.track?.kind === 'video');
             if (videoSender) {
-                // By replacing with null, we effectively stop sending video
                  pc.removeTrack(videoSender);
             }
         });
@@ -137,7 +136,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         });
         
         const videoTrack = screenStream.getVideoTracks()[0];
-        const audioTrack = screenStream.getAudioTracks()[0];
+        const audioTrack = screenStream.getAudioTracks()[0] ?? localStream.getAudioTracks()[0]; // Fallback to mic audio
         
         // Replace tracks on existing peer connections
         peerConnectionsRef.current.forEach(pc => {
@@ -181,12 +180,9 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         
         if (remoteStream.getVideoTracks().length > 0) {
             setUsersSharingScreen(prev => [...new Set([...prev, targetUserId])]);
+        } else {
+             setUsersSharingScreen(prev => prev.filter(id => id !== targetUserId));
         }
-        remoteStream.getVideoTracks().forEach(track => {
-            track.onended = () => {
-                setUsersSharingScreen(prev => prev.filter(id => id !== targetUserId));
-            };
-        });
     };
     
     const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
@@ -213,20 +209,20 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         if (pc.signalingState !== 'closed' && !pc.currentRemoteDescription && data?.answer) {
             const answerDescription = new RTCSessionDescription(data.answer);
             await pc.setRemoteDescription(answerDescription);
-            cleanupRefs.current.unsubscribes?.get(targetUserId)?.();
-            cleanupRefs.current.unsubscribes?.delete(targetUserId);
         }
     });
 
-    cleanupRefs.current.unsubscribes?.set(targetUserId, unsubAnswer);
+    cleanupRefs.current.unsubscribes?.set(targetUserId + '-answer', unsubAnswer);
     
-    onSnapshot(collection(callDocRef, 'calleeCandidates'), (snapshot) => {
+    const unsubCalleeCandidates = onSnapshot(collection(callDocRef, 'calleeCandidates'), (snapshot) => {
         snapshot.docChanges().forEach((change) => {
             if (change.type === 'added' && pc.signalingState !== 'closed') {
                 pc.addIceCandidate(new RTCIceCandidate(change.doc.data()));
             }
         });
     });
+    cleanupRefs.current.unsubscribes?.set(targetUserId + '-calleeCandidates', unsubCalleeCandidates);
+
   }, [userId, roomId, firestore]);
 
   const handleIncomingCall = useCallback(async (callId: string, callData: any, stream: MediaStream) => {
@@ -244,12 +240,9 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         setRemoteStreams(prev => new Map(prev).set(callerId, remoteStream));
         if (remoteStream.getVideoTracks().length > 0) {
             setUsersSharingScreen(prev => [...new Set([...prev, callerId])]);
+        } else {
+            setUsersSharingScreen(prev => prev.filter(id => id !== callerId));
         }
-        remoteStream.getVideoTracks().forEach(track => {
-            track.onended = () => {
-                setUsersSharingScreen(prev => prev.filter(id => id !== callerId));
-            };
-        });
     };
     
     const offerDescription = new RTCSessionDescription(callData.offer);
@@ -265,13 +258,15 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         event.candidate && addDoc(collection(doc(firestore, 'webrtc', roomId, 'calls', callId), 'calleeCandidates'), event.candidate.toJSON());
     };
 
-    onSnapshot(collection(doc(firestore, 'webrtc', roomId, 'calls', callId), 'callerCandidates'), (iceSnapshot) => {
+    const unsubCallerCandidates = onSnapshot(collection(doc(firestore, 'webrtc', roomId, 'calls', callId), 'callerCandidates'), (iceSnapshot) => {
         iceSnapshot.docChanges().forEach((iceChange) => {
             if (iceChange.type === 'added' && pc.signalingState !== 'closed') {
                 pc.addIceCandidate(new RTCIceCandidate(iceChange.doc.data()));
             }
         });
     });
+    cleanupRefs.current.unsubscribes?.set(callerId + '-callerCandidates', unsubCallerCandidates);
+
   }, [firestore, roomId, userId]);
 
   const joinRoom = useCallback(async () => {
@@ -279,6 +274,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
         setLocalStream(stream);
+        setConnectedUsers([userId]);
 
         // Set presence
         const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
@@ -309,16 +305,14 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
     const unsubPresence = onSnapshot(presenceCollection, (snapshot) => {
         const currentPeers = new Set<string>();
-        const latestConnectedUsers: string[] = [];
+        const latestConnectedUsers: string[] = [userId];
         
         snapshot.forEach((doc) => {
             const data = doc.data();
             const isOnline = data.online && (new Date().getTime() - data.timestamp?.toDate().getTime()) < 30000;
-            if (isOnline) {
+            if (isOnline && doc.id !== userId) {
                 latestConnectedUsers.push(doc.id);
-                if(doc.id !== userId) {
-                  currentPeers.add(doc.id);
-                }
+                currentPeers.add(doc.id);
             }
         });
         
@@ -340,6 +334,10 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
                     return newMap;
                 });
                 setUsersSharingScreen(prev => prev.filter(id => id !== peerId));
+                cleanupRefs.current.unsubscribes?.get(peerId + '-answer')?.();
+                cleanupRefs.current.unsubscribes?.get(peerId + '-calleeCandidates')?.();
+                cleanupRefs.current.unsubscribes?.delete(peerId + '-answer');
+                cleanupRefs.current.unsubscribes?.delete(peerId + '-calleeCandidates');
             }
         });
     });
