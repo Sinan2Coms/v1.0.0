@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -29,6 +29,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuGroup,
 } from "@/components/ui/dropdown-menu"
 import { Input } from '../ui/input';
 import { translations } from '@/lib/translations';
@@ -41,6 +42,7 @@ import { useRouter } from 'next/navigation';
 type UserListProps = {
   currentUser: User;
   onUpdateProfile: (name: string, avatarUrl: string) => void;
+  onUpdateStatus: (status: User['status']) => void;
   users: User[];
   channels: Channel[];
   selectedChat: Chat | null;
@@ -58,21 +60,23 @@ type UserListProps = {
   t: typeof translations['en'];
 };
 
-const getStatusColor = (status: User['status']) => {
+const getStatusAppearance = (status: User['status']) => {
   switch (status) {
     case 'active':
-      return 'text-green-500 fill-green-500';
+      return { color: 'text-green-500 fill-green-500', icon: CheckCircle, label: 'Online' };
     case 'away':
-      return 'text-yellow-500 fill-yellow-500';
+      return { color: 'text-yellow-500 fill-yellow-500', icon: Clock, label: 'Away' };
+    case 'busy':
+        return { color: 'text-red-500 fill-red-500', icon: XCircle, label: 'Busy' };
     case 'offline':
-      return 'text-gray-500 fill-gray-500';
+      return { color: 'text-gray-500 fill-gray-500', icon: Circle, label: 'Offline' };
     default:
-      return 'text-gray-500 fill-gray-500';
+      return { color: 'text-gray-500 fill-gray-500', icon: Circle, label: 'Offline' };
   }
 };
 
 export function UserList({ 
-    currentUser, onUpdateProfile, users, channels,
+    currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
     language, setLanguage, onOpenSettings, onOpenChangelog, t 
@@ -107,6 +111,7 @@ export function UserList({
     user.displayName.toLowerCase().includes(search.toLowerCase())
   );
   
+  const statusOptions: User['status'][] = ['active', 'away', 'busy', 'offline'];
 
   useEffect(() => {
     setMounted(true);
@@ -146,6 +151,8 @@ export function UserList({
     const isRequestSent = requestsSentIds.includes(user.uid);
     const isRequestReceived = requestsReceivedIds.includes(user.uid);
     const isBlocked = blockedUserIds.includes(user.uid);
+    const statusAppearance = getStatusAppearance(user.status);
+
 
     return (
       <SidebarMenuItem key={user.uid}>
@@ -159,7 +166,7 @@ export function UserList({
               <AvatarImage src={user.photoURL} alt={user.displayName} />
               <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
             </Avatar>
-            <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', getStatusColor(user.status))} />
+            <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', statusAppearance.color)} />
           </div>
           <span className="truncate">{user.displayName}</span>
           {isRequestSent && <span className="text-xs text-muted-foreground ml-auto pr-2">{t.pending}</span>}
@@ -283,21 +290,41 @@ export function UserList({
       </SidebarContent>
       <SidebarFooter className="border-t p-2">
         <div className="flex items-center justify-between w-full">
-            <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
-              <div className="flex items-center gap-3 w-full">
-                <div className="relative">
-                  <Avatar className="h-8 w-8">
-                    <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
-                    <AvatarFallback>{currentUser.displayName.charAt(0)}</AvatarFallback>
-                  </Avatar>
-                  <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusColor(currentUser.status))} />
-                </div>
-                <div className="flex-1 text-left overflow-hidden">
-                  <p className="font-semibold truncate">{currentUser.displayName}</p>
-                  <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
-                </div>
-              </div>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-auto p-2 flex-1 justify-start">
+                  <div className="flex items-center gap-3 w-full">
+                    <div className="relative">
+                      <Avatar className="h-8 w-8">
+                        <AvatarImage src={currentUser.photoURL} alt={currentUser.displayName} />
+                        <AvatarFallback>{currentUser.displayName.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <Circle className={cn('absolute bottom-0 right-0 h-3 w-3 border-2 border-sidebar-background rounded-full', getStatusAppearance(currentUser.status).color)} />
+                    </div>
+                    <div className="flex-1 text-left overflow-hidden">
+                      <p className="font-semibold truncate">{currentUser.displayName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{currentUser.statusMessage}</p>
+                    </div>
+                  </div>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-56 mb-2">
+                <DropdownMenuLabel>Set Status</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup value={currentUser.status} onValueChange={(s) => onUpdateStatus(s as User['status'])}>
+                  {statusOptions.map(status => {
+                    const appearance = getStatusAppearance(status);
+                    return (
+                      <DropdownMenuRadioItem key={status} value={status}>
+                        <appearance.icon className={cn("mr-2 h-4 w-4", appearance.color)} />
+                        <span>{appearance.label}</span>
+                      </DropdownMenuRadioItem>
+                    )
+                  })}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <div className="flex items-center">
                 {mounted && (
                     <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>

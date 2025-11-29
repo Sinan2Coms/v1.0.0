@@ -6,7 +6,7 @@ export type User = {
   uid: string;
   displayName: string;
   photoURL: string;
-  status: 'active' | 'away' | 'offline';
+  status: 'active' | 'away' | 'busy' | 'offline';
   statusMessage?: string;
   type?: 'user';
   name: string; // Kept for wider compatibility, but prefer displayName

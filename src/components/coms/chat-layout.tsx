@@ -523,6 +523,20 @@ export default function ChatLayout() {
     }
   };
 
+  const handleUpdateStatus = async (status: User['status']) => {
+    if (!currentUser || !firestore) return;
+    const userRef = doc(firestore, 'users', currentUser.uid);
+    try {
+      await updateDoc(userRef, { status: status });
+    } catch (error: any) {
+        toast({
+            title: "Status Update Failed",
+            description: error.message,
+            variant: "destructive",
+        });
+    }
+  };
+
   const handleViewScreenShare = (userId: string) => {
     if (remoteStreams.has(userId)) {
       setViewingScreenShareOf(userId);
@@ -552,6 +566,7 @@ export default function ChatLayout() {
         <UserList
           currentUser={currentUser}
           onUpdateProfile={handleUpdateProfile}
+          onUpdateStatus={handleUpdateStatus}
           onSelectChat={handleSelectChat}
           selectedChat={selectedChat}
           users={users}

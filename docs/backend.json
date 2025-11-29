@@ -26,7 +26,7 @@
         },
         "status": {
             "type": "string",
-            "enum": ["active", "away", "offline"],
+            "enum": ["active", "away", "busy", "offline"],
             "description": "The user's current status."
         },
         "statusMessage": {
