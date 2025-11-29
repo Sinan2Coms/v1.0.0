@@ -2,8 +2,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ref, onValue, set, onDisconnect, serverTimestamp as rtdbServerTimestamp } from 'firebase/database';
-import { doc, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
+import { ref, onValue, set, onDisconnect, serverTimestamp } from 'firebase/database';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useDatabase, useFirestore } from '@/firebase';
 
 export function usePresence(userId?: string) {
@@ -22,17 +22,16 @@ export function usePresence(userId?: string) {
         // RTDB payloads
         const isOfflineForDatabase = {
             state: 'offline',
-            last_changed: rtdbServerTimestamp(),
+            last_changed: serverTimestamp(),
         };
         const isOnlineForDatabase = {
             state: 'online',
-            last_changed: rtdbServerTimestamp(),
+            last_changed: serverTimestamp(),
         };
         
         // Firestore payloads
         const isOfflineForFirestore = {
             status: 'offline',
-            last_changed: firestoreServerTimestamp(),
         };
         const isOnlineForFirestore = {
             status: 'active',
