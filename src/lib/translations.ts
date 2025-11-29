@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.3',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Users can now manually set their status (Online, Away, Busy, Offline) via a new dropdown menu on their profile.' },
+            { type: 'fix', description: 'Permanently resolved the critical bug that caused users to incorrectly appear as "offline" by replacing the automatic presence system with manual controls.' },
+            { type: 'update', description: 'Screen sharing and voice channel participant lists are now fully stable and functional.' },
+          ]
+        },
+        {
           version: '1.8.2',
           date: 'July 2024',
           changes: [
@@ -211,6 +220,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.3',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Kullanıcılar artık profillerindeki yeni bir açılır menü aracılığıyla durumlarını manuel olarak ayarlayabilir (Çevrimiçi, Dışarıda, Meşgul, Çevrimdışı).' },
+            { type: 'fix', description: 'Kullanıcıların yanlışlıkla "çevrimdışı" olarak görünmesine neden olan kritik hata, otomatik durum sisteminin manuel kontrollerle değiştirilmesiyle kalıcı olarak çözüldü.' },
+            { type: 'update', description: 'Ekran paylaşımı ve sesli kanal katılımcı listeleri artık tamamen kararlı ve işlevsel.' },
+          ]
+        },
         {
           version: '1.8.2',
           date: 'Temmuz 2024',
