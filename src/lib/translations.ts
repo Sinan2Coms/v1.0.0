@@ -43,6 +43,14 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.4',
+          date: 'July 2024',
+          changes: [
+            { type: 'update', description: 'Voice chat and screen sharing features have been temporarily disabled to address stability issues. They will be re-enabled in a future update.' },
+            { type: 'fix', description: 'The application is now in a stable state for core chat functionality.' },
+          ]
+        },
+        {
           version: '1.8.3',
           date: 'July 2024',
           changes: [
@@ -221,6 +229,14 @@ export const translations = {
       badgeUpdate: 'Güncelleme',
       changelog: [
         {
+          version: '1.8.4',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'update', description: 'Kararlılık sorunlarını gidermek için sesli sohbet ve ekran paylaşımı özellikleri geçici olarak devre dışı bırakıldı. Gelecekteki bir güncellemede yeniden etkinleştirilecekler.' },
+            { type: 'fix', description: 'Uygulama artık temel sohbet işlevselliği için kararlı bir durumda.' },
+          ]
+        },
+        {
           version: '1.8.3',
           date: 'Temmuz 2024',
           changes: [
@@ -357,3 +373,5 @@ export const translations = {
       footerTagline: 'COMS — Dünya Çapında İletişim, Güvenlikle Güçlendirilmiş',
     },
   };
+
+    
