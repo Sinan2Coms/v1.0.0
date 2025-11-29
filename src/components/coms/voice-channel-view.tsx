@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { translations } from '@/lib/translations';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 type VoiceChannelViewProps = {
   users: User[];
@@ -72,17 +73,26 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
                             <span className="font-medium truncate">{user.displayName}</span>
                         </div>
                         {isUserSharingScreen && (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-7 w-7 text-primary hover:text-primary"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onViewScreenShare(user.uid);
-                                }}
-                            >
-                                <ScreenShare className="h-5 w-5" />
-                            </Button>
+                            <TooltipProvider>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-7 w-7 text-primary hover:text-primary"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onViewScreenShare(user.uid);
+                                            }}
+                                        >
+                                            <ScreenShare className="h-5 w-5" />
+                                        </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        <p>View Screen</p>
+                                    </TooltipContent>
+                                </Tooltip>
+                            </TooltipProvider>
                         )}
                         <Button 
                             variant="ghost" 
@@ -161,3 +171,5 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
     </div>
   );
 }
+
+    

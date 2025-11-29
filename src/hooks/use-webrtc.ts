@@ -117,11 +117,17 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     localStream?.getTracks().forEach(track => pc.addTrack(track, localStream));
 
     pc.ontrack = (event) => {
-      const remoteStream = event.streams[0];
-      setRemoteStreams(prev => new Map(prev).set(peerId, remoteStream));
-      if (event.track.kind === 'video') {
-        setUsersSharingScreen(prev => [...new Set([...prev, peerId])]);
-      }
+        setRemoteStreams(prev => {
+            const newStreams = new Map(prev);
+            const remoteStream = newStreams.get(peerId) || new MediaStream();
+            event.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
+            newStreams.set(peerId, remoteStream);
+            return newStreams;
+        });
+
+        if (event.track.kind === 'video') {
+            setUsersSharingScreen(prev => [...new Set([...prev, peerId])]);
+        }
     };
     
     pc.onconnectionstatechange = () => {
@@ -317,3 +323,5 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     connectedUsers
   };
 }
+
+    

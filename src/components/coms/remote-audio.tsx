@@ -9,50 +9,52 @@ interface RemoteAudioProps {
 }
 
 export function RemoteAudio({ streams, viewingScreenShareOf }: RemoteAudioProps) {
-    const audioRefs = useRef<Map<string, HTMLAudioElement>>(new Map());
+    const audioContainerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const newRefs = new Map();
-        
+        if (!audioContainerRef.current) return;
+
+        const currentAudioElements = new Map<string, HTMLAudioElement>();
+        audioContainerRef.current.childNodes.forEach(node => {
+            const audioEl = node as HTMLAudioElement;
+            const userId = audioEl.dataset.userId;
+            if (userId) {
+                currentAudioElements.set(userId, audioEl);
+            }
+        });
+
         streams.forEach((stream, userId) => {
-            // Don't create an audio element for the user whose screen we are viewing,
-            // as their audio will be part of the video stream.
+            // Don't play separate audio for the user whose screen is being viewed
             if (userId === viewingScreenShareOf) {
-                // Clean up old audio element if we just started viewing this user
-                const existingAudioEl = audioRefs.current.get(userId);
-                if (existingAudioEl) {
-                    existingAudioEl.remove();
-                    audioRefs.current.delete(userId);
+                if (currentAudioElements.has(userId)) {
+                    audioContainerRef.current?.removeChild(currentAudioElements.get(userId)!);
                 }
                 return;
             }
-
-            let audioEl = audioRefs.current.get(userId);
+            
+            let audioEl = currentAudioElements.get(userId);
             if (!audioEl) {
                 audioEl = document.createElement('audio');
+                audioEl.dataset.userId = userId;
                 audioEl.autoplay = true;
-                document.body.appendChild(audioEl);
+                audioContainerRef.current?.appendChild(audioEl);
             }
+
             if (audioEl.srcObject !== stream) {
                 audioEl.srcObject = stream;
             }
-            newRefs.set(userId, audioEl);
         });
 
-        // Cleanup old audio elements for users who are no longer in the stream map
-        audioRefs.current.forEach((audioEl, userId) => {
-            if (!newRefs.has(userId)) {
-                audioEl.remove();
+        // Remove audio elements for users who are no longer streaming
+        currentAudioElements.forEach((audioEl, userId) => {
+            if (!streams.has(userId)) {
+                audioContainerRef.current?.removeChild(audioEl);
             }
         });
 
-        audioRefs.current = newRefs;
-
-        // Final cleanup when component unmounts
-        return () => {
-            audioRefs.current.forEach(audioEl => audioEl.remove());
-        };
     }, [streams, viewingScreenShareOf]);
 
-    return null;
+    return <div ref={audioContainerRef} />;
 }
+
+    
