@@ -112,6 +112,9 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
 
         const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
         await setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() });
+        
+        setConnectedUsers(prev => [...new Set([...prev, userId])]);
+
         const keepalive = setInterval(() => {
             if(document.visibilityState === 'visible') {
                 setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
