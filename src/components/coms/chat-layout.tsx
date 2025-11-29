@@ -581,6 +581,7 @@ export default function ChatLayout() {
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenChangelog={() => setIsChangelogOpen(true)}
+          voiceChatUserCount={voiceChatUsers.length}
           t={t}
         />
       </Sidebar>
@@ -654,3 +655,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    

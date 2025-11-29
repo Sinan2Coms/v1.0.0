@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Users } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -57,6 +57,7 @@ type UserListProps = {
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
   onOpenChangelog: () => void;
+  voiceChatUserCount: number;
   t: typeof translations['en'];
 };
 
@@ -79,7 +80,7 @@ export function UserList({
     currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
-    language, setLanguage, onOpenSettings, onOpenChangelog, t 
+    language, setLanguage, onOpenSettings, onOpenChangelog, voiceChatUserCount, t 
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
@@ -243,6 +244,12 @@ export function UserList({
                 >
                   <Hash className="h-4 w-4 text-muted-foreground" />
                   <span>{channel.name}</span>
+                  {channel.name === 'general' && voiceChatUserCount > 0 && (
+                    <span className="ml-auto flex items-center gap-1.5 text-xs text-muted-foreground pr-2">
+                      <Users className="h-3 w-3" />
+                      {voiceChatUserCount}
+                    </span>
+                  )}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
@@ -373,3 +380,5 @@ export function UserList({
     </>
   );
 }
+
+    
