@@ -531,7 +531,7 @@ export default function ChatLayout() {
   }
 
   const screenShareStream = viewingScreenShareOf ? remoteStreams.get(viewingScreenShareOf) : null;
-  const userSharing = viewingScreenShareOf ? users.find(u => u.uid === viewingScreenShareOf) : null;
+  const userSharing = viewingScreenShareOf ? [...users, currentUser].find(u => u?.uid === viewingScreenShareOf) : null;
   
   if (!currentUser) {
     return (
@@ -634,5 +634,7 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     
