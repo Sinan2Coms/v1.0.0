@@ -61,16 +61,27 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
                 <div 
-                  className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer"
-                  onClick={isUserSharingScreen ? () => onViewScreenShare(user.uid) : undefined}
+                  className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent"
                 >
                     <div className="flex items-center gap-3">
                         <Avatar className="h-8 w-8">
                         <AvatarImage src={user.photoURL} alt={user.displayName} />
                         <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <span className="font-medium flex-1 text-left">{user.displayName}</span>
-                        {isUserSharingScreen && <ScreenShareIcon className="h-4 w-4 text-primary" />}
+                        <div className="flex-1 text-left">
+                            <span className="font-medium">{user.displayName}</span>
+                            {isUserSharingScreen && (
+                                <div className='flex'>
+                                    <Button
+                                        variant="link"
+                                        className="text-xs p-0 h-auto text-primary"
+                                        onClick={() => onViewScreenShare(user.uid)}
+                                    >
+                                        View Stream
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
                         <Button 
                             variant="ghost" 
                             size="icon" 
