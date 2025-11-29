@@ -10,6 +10,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
   const router = useRouter();
 
+  // The usePresence hook now handles everything.
+  // It will only activate once the user object is available.
   usePresence(user?.uid);
 
   useEffect(() => {

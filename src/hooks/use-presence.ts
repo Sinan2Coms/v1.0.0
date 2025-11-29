@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { ref, onValue, set, onDisconnect, serverTimestamp } from 'firebase/database';
+import { ref, onValue, set, onDisconnect, serverTimestamp as rtdbServerTimestamp } from 'firebase/database';
 import { doc, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
 import { useDatabase, useFirestore } from '@/firebase';
 
@@ -13,61 +13,59 @@ export function usePresence(userId?: string) {
     useEffect(() => {
         if (!userId || !database || !firestore) return;
 
+        // Reference to the Realtime Database for this user's presence
         const userStatusDatabaseRef = ref(database, `/status/${userId}`);
+
+        // Reference to the Firestore document for this user's profile
         const userStatusFirestoreRef = doc(firestore, `/users/${userId}`);
 
+        // RTDB payloads
         const isOfflineForDatabase = {
             state: 'offline',
-            last_changed: serverTimestamp(),
+            last_changed: rtdbServerTimestamp(),
         };
-
         const isOnlineForDatabase = {
             state: 'online',
-            last_changed: serverTimestamp(),
+            last_changed: rtdbServerTimestamp(),
         };
         
+        // Firestore payloads
         const isOfflineForFirestore = {
             status: 'offline',
             last_changed: firestoreServerTimestamp(),
         };
-
         const isOnlineForFirestore = {
             status: 'active',
         };
 
+        // Reference to the special '.info/connected' path in RTDB
         const connectedRef = ref(database, '.info/connected');
 
         const unsubscribe = onValue(connectedRef, (snapshot) => {
             if (snapshot.val() === false) {
-                // If the client loses connection, Firestore's `onDisconnect` will take care of it.
-                // We can also immediately update the Firestore document as a fallback.
+                // If we lose connection, onDisconnect will handle RTDB.
+                // As a fallback, we can try to update Firestore directly.
                 updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
                 return;
             }
 
-            // onDisconnect() is a powerful feature that ensures the user's status is updated
-            // to offline even if they close their browser window or lose connection unexpectedly.
+            // The magic of onDisconnect. This operation is queued on the
+            // Firebase servers and will execute when the client's connection is lost.
             onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
-                // Once the onDisconnect is established, set the user's status to online.
+                // Once the onDisconnect is established, we can safely set the user's
+                // status to online in both RTDB and Firestore.
                 set(userStatusDatabaseRef, isOnlineForDatabase);
-
-                // Also update the Firestore user document.
                 updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
             });
         });
 
         // The return function of useEffect is the cleanup function.
-        // It runs when the component unmounts (e.g., on logout or navigation).
         return () => {
             unsubscribe();
-            // When the component unmounts cleanly, we can immediately set the status to offline.
-            // This is faster than waiting for onDisconnect to trigger.
-            if (userStatusDatabaseRef) {
-                set(userStatusDatabaseRef, isOfflineForDatabase);
-            }
-             if (userStatusFirestoreRef) {
-                updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
-            }
+            // On a clean unmount (like logout), we immediately set the status to offline.
+            // This is faster than waiting for onDisconnect.
+            set(userStatusDatabaseRef, isOfflineForDatabase);
+            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
         };
     }, [userId, database, firestore]);
 }
