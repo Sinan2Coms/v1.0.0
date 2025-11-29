@@ -13,68 +13,50 @@ export function usePresence(userId?: string) {
     useEffect(() => {
         if (!userId || !database || !firestore) return;
 
-        // Create a reference to this user's specific status node
-        // This is where we'll store database-level online/offline state
         const userStatusDatabaseRef = ref(database, `/status/${userId}`);
-
-        // Create a reference to the user's document in Firestore
-        // This is what the rest of the app will read to determine status
         const userStatusFirestoreRef = doc(firestore, `/users/${userId}`);
 
-        // We need to check the server's connection state to determine online/offline
         const connectedRef = ref(database, '.info/connected');
 
         const unsubscribe = onValue(connectedRef, (snapshot) => {
-            // If we're not connected, we can't do anything.
-            // The onDisconnect handler will hopefully run automatically.
-            if (snapshot.val() === false) {
+            const isConnected = snapshot.val() === true;
+
+            if (!isConnected) {
                 // To be safe, if we lose connection, update firestore
                 // This is a fallback, but good to have
                 updateDoc(userStatusFirestoreRef, { status: 'offline' });
                 return;
             }
 
-            // If we ARE connected, then we can set up our onDisconnect handlers.
-            // These are executed by the Realtime Database servers when the client disconnects.
-            onDisconnect(userStatusDatabaseRef).set({
-                state: 'offline',
-                last_changed: serverTimestamp(),
-            }).then(() => {
-                // Also set an onDisconnect for Firestore
-                onDisconnect(userStatusFirestoreRef).update({ status: 'offline' });
-                
-                // Now that onDisconnect is set, we can finally set our initial state.
-                // We are online, so we'll set our Realtime Database state
-                set(userStatusDatabaseRef, {
-                    state: 'online',
+            // If we are connected, set up the onDisconnect hooks.
+            // These will execute on the server when the client disconnects.
+            onDisconnect(userStatusDatabaseRef)
+                .set({
+                    state: 'offline',
                     last_changed: serverTimestamp(),
-                });
+                })
+                .then(() => {
+                    // Set the Realtime Database status to online since we're connected.
+                    set(userStatusDatabaseRef, {
+                        state: 'online',
+                        last_changed: serverTimestamp(),
+                    });
 
-                // And we'll update our Firestore state
-                updateDoc(userStatusFirestoreRef, { status: 'active' });
-            });
+                    // Set the Firestore status to active.
+                    updateDoc(userStatusFirestoreRef, { status: 'active' });
+                });
+            
+            // Also set an onDisconnect for Firestore to be extra safe
+            onDisconnect(userStatusFirestoreRef).update({ status: 'offline' });
+
         });
 
         // The return function of useEffect is the cleanup function.
-        // It will run when the component unmounts.
         return () => {
-            // Stop listening to the connection state
             unsubscribe();
-
-            // When the component unmounts (e.g., user logs out),
-            // we want to immediately set them to offline.
-            // We can't rely on onDisconnect because the app might not be closing.
-            if (userStatusDatabaseRef) {
-                set(userStatusDatabaseRef, {
-                    state: 'offline',
-                    last_changed: serverTimestamp(),
-                });
-            }
-            if (userStatusFirestoreRef) {
-                updateDoc(userStatusFirestoreRef, { status: 'offline' });
-            }
+            // We don't need to manually set the user offline here on unmount
+            // because onDisconnect will handle cases where the browser/tab is closed.
+            // If it's a navigation event, the hook will re-run and reset the status.
         };
     }, [userId, database, firestore]);
 }
-
-    
