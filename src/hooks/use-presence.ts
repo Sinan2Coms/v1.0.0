@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { ref, onValue, set, onDisconnect, serverTimestamp } from 'firebase/database';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
 import { useDatabase, useFirestore } from '@/firebase';
 
 export function usePresence(userId?: string) {
@@ -27,7 +27,7 @@ export function usePresence(userId?: string) {
 
         const isOfflineForFirestore = {
             status: 'offline',
-            last_changed: new Date(),
+            last_changed: firestoreServerTimestamp(),
         };
 
         const isOnlineForFirestore = {
@@ -37,23 +37,21 @@ export function usePresence(userId?: string) {
         const connectedRef = ref(database, '.info/connected');
 
         const unsubscribe = onValue(connectedRef, (snapshot) => {
-            if (snapshot.val() === false) {
-                // This case is handled by onDisconnect, but we can also set it here for good measure
-                updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
-                return;
+            if (snapshot.val() === true) {
+                 onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
+                    set(userStatusDatabaseRef, isOnlineForDatabase);
+                    updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+                });
             }
-
-            onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
-                set(userStatusDatabaseRef, isOnlineForDatabase);
-                updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
-            });
         });
 
         return () => {
             unsubscribe();
-            // On cleanup, set offline status
-            set(userStatusDatabaseRef, isOfflineForDatabase);
-            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+            // When the component unmounts (e.g., logout), set status to offline immediately.
+             if (userId) {
+                set(userStatusDatabaseRef, isOfflineForDatabase);
+                updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+            }
         };
     }, [userId, database, firestore]);
 }
