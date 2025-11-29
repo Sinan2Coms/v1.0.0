@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { translations } from '@/lib/translations';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { useAudioActivity } from '@/hooks/use-audio-activity';
 
 type VoiceChannelViewProps = {
   users: User[];
@@ -25,10 +26,103 @@ type VoiceChannelViewProps = {
   t: typeof translations['en'];
   usersSharingScreen: string[];
   onViewScreenShare: (userId: string) => void;
+  remoteStreams: Map<string, MediaStream>;
+  currentUserId?: string;
 };
 
-export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t, usersSharingScreen, onViewScreenShare }: VoiceChannelViewProps) {
-    const [isMuted, setIsMuted] = useState(false);
+const UserVoiceEntry = ({ 
+    user, 
+    stream,
+    isMuted, 
+    volume, 
+    onVolumeChange, 
+    onToggleMute,
+    onViewScreenShare,
+    isSharingScreen: isUserSharingScreen
+ }: { 
+    user: User, 
+    stream: MediaStream | undefined,
+    isMuted: boolean,
+    volume: number,
+    onVolumeChange: (vol: number[]) => void,
+    onToggleMute: () => void,
+    onViewScreenShare: (userId: string) => void,
+    isSharingScreen: boolean
+}) => {
+    const isSpeaking = useAudioActivity(stream, !isMuted);
+
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+            <div 
+                className="group/voice-user flex w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer"
+            >
+                <div className="flex items-center gap-3 w-full">
+                    <Avatar className={cn("h-8 w-8 transition-shadow", isSpeaking && "shadow-lg shadow-primary ring-2 ring-primary")}>
+                        <AvatarImage src={user.photoURL} alt={user.displayName} />
+                        <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-1 text-left flex items-center justify-between">
+                        <span className="font-medium truncate">{user.displayName}</span>
+                    </div>
+                    {isUserSharingScreen && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-7 w-7 text-primary hover:text-primary"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onViewScreenShare(user.uid);
+                                        }}
+                                    >
+                                        <ScreenShare className="h-5 w-5" />
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    <p>View Screen</p>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
+                    <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6 rounded-sm hover:bg-accent-foreground/10" 
+                        onPointerDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onToggleMute();
+                        }}
+                    >
+                        {isMuted || volume === 0 ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
+                        <span className="sr-only">{isMuted ? 'Unmute' : 'Mute'}</span>
+                    </Button>
+                </div>
+            </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
+            <div className="p-2 flex items-center gap-2">
+                <Volume2 className="h-4 w-4 text-muted-foreground" />
+                <Slider
+                    value={[isMuted ? 0 : volume]}
+                    max={100}
+                    step={1}
+                    onValueChange={onVolumeChange}
+                    className="w-full"
+                />
+            </div>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+};
+
+
+export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t, usersSharingScreen, onViewScreenShare, remoteStreams, currentUserId }: VoiceChannelViewProps) {
+    const [isMicMuted, setIsMicMuted] = useState(false);
+    const [isDeafened, setIsDeafened] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
     const [userMutes, setUserMutes] = useState<Record<string, boolean>>({});
@@ -55,87 +149,30 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
         <p className="text-xs text-muted-foreground">general</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
-        {users.map(user => {
-            const isUserMuted = userMutes[user.id];
-            const isUserSharingScreen = usersSharingScreen.includes(user.uid);
-            return (
-          <DropdownMenu key={user.id}>
-             <DropdownMenuTrigger asChild>
-                <div 
-                  className="group/voice-user flex w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer"
-                >
-                    <div className="flex items-center gap-3 w-full">
-                        <Avatar className="h-8 w-8">
-                        <AvatarImage src={user.photoURL} alt={user.displayName} />
-                        <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 text-left flex items-center justify-between">
-                            <span className="font-medium truncate">{user.displayName}</span>
-                        </div>
-                        {isUserSharingScreen && (
-                            <TooltipProvider>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-7 w-7 text-primary hover:text-primary"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onViewScreenShare(user.uid);
-                                            }}
-                                        >
-                                            <ScreenShare className="h-5 w-5" />
-                                        </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                        <p>View Screen</p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        )}
-                        <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            className="h-6 w-6 rounded-sm hover:bg-accent-foreground/10" 
-                            onPointerDown={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                toggleUserMute(user.id)
-                            }}
-                        >
-                           {isUserMuted || userVolumes[user.id] === 0 ? <VolumeX className="h-4 w-4 text-muted-foreground" /> : <Volume2 className="h-4 w-4 text-muted-foreground" />}
-                           <span className="sr-only">{isUserMuted ? t.unmute : t.mute}</span>
-                        </Button>
-                    </div>
-                </div>
-             </DropdownMenuTrigger>
-             <DropdownMenuContent onContextMenu={(e) => e.preventDefault()} className="w-56">
-                <div className="p-2 flex items-center gap-2">
-                    <Volume2 className="h-4 w-4 text-muted-foreground" />
-                    <Slider
-                        value={[isUserMuted ? 0 : userVolumes[user.id] ?? 100]}
-                        max={100}
-                        step={1}
-                        onValueChange={(vol) => handleVolumeChange(user.id, vol)}
-                        disabled={isMuted}
-                        className="w-full"
-                    />
-                </div>
-             </DropdownMenuContent>
-          </DropdownMenu>
-        )})}
+        {users.map(user => (
+            <UserVoiceEntry
+                key={user.id}
+                user={user}
+                stream={user.uid === currentUserId ? undefined : remoteStreams.get(user.uid)}
+                isMuted={user.uid === currentUserId ? isMicMuted : (userMutes[user.id] || isDeafened)}
+                volume={user.uid === currentUserId ? 100 : userVolumes[user.id] ?? 100}
+                onVolumeChange={(vol) => handleVolumeChange(user.id, vol)}
+                onToggleMute={() => user.uid !== currentUserId && toggleUserMute(user.id)}
+                isSharingScreen={usersSharingScreen.includes(user.uid)}
+                onViewScreenShare={onViewScreenShare}
+            />
+        ))}
       </div>
       <Separator />
       <div className="space-y-4 p-4">
          <div className="flex items-center gap-2">
-            {masterVolume === 0 || isMuted ? <VolumeX className="h-5 w-5 text-muted-foreground" /> : <Volume2 className="h-5 w-5 text-muted-foreground" />}
+            {masterVolume === 0 || isDeafened ? <VolumeX className="h-5 w-5 text-muted-foreground" /> : <Volume2 className="h-5 w-5 text-muted-foreground" />}
             <Slider
-                value={[isMuted ? 0 : masterVolume]}
+                value={[isDeafened ? 0 : masterVolume]}
                 max={100}
                 step={1}
                 onValueChange={handleMasterVolumeChange}
-                disabled={isMuted}
+                disabled={isDeafened}
                 className="group"
             />
          </div>
@@ -143,11 +180,20 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
             <Button 
                 variant="secondary" 
                 size="icon" 
-                className={cn("rounded-full", isMuted && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
-                onClick={() => setIsMuted(prev => !prev)}
+                className={cn("rounded-full", isMicMuted && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                onClick={() => setIsMicMuted(prev => !prev)}
             >
-                {isMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
-                <span className="sr-only">{isMuted ? t.unmute : t.mute}</span>
+                {isMicMuted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                <span className="sr-only">{isMicMuted ? t.unmute : t.mute}</span>
+            </Button>
+            <Button
+                variant="secondary"
+                size="icon"
+                className={cn("rounded-full", isDeafened && "bg-destructive text-destructive-foreground hover:bg-destructive/90")}
+                onClick={() => setIsDeafened(prev => !prev)}
+            >
+                 {isDeafened ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+                <span className="sr-only">{isDeafened ? 'Undeafen' : 'Deafen'}</span>
             </Button>
             <Button
               variant="secondary"
@@ -171,5 +217,3 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
     </div>
   );
 }
-
-    
