@@ -123,7 +123,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         const unsubPresence = onSnapshot(presenceCollection, (snapshot) => {
             const currentPeers = new Set<string>();
             snapshot.forEach((doc) => {
-                const data = data.online && (new Date().getTime() - data.timestamp?.toDate().getTime()) < 30000;
+                const data = doc.data();
                 const isOnline = data.online && (new Date().getTime() - (data.timestamp?.toDate()?.getTime() || 0)) < 30000;
                 if (isOnline && doc.id !== userId) {
                     currentPeers.add(doc.id);
