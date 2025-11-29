@@ -30,6 +30,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import { useWebRTC } from '@/hooks/use-webrtc';
 import { RemoteAudio } from './remote-audio';
 import { usePresence } from '@/hooks/use-presence';
+import { usePresenceListener } from '@/hooks/use-presence-listener';
 
 
 export default function ChatLayout() {
@@ -73,7 +74,11 @@ export default function ChatLayout() {
     connectedUsers
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
+  // Manages the current user's presence in Realtime Database
   usePresence(currentUser?.uid);
+
+  // Listens for all user presence changes in RTDB and syncs them to Firestore
+  usePresenceListener();
 
   useEffect(() => {
     if (!firestore || !authUser) return;
