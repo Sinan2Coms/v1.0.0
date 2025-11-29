@@ -26,23 +26,19 @@ export function usePresence(userId?: string) {
             if (snapshot.val() === true) {
                 // We're connected.
                 
-                // Set the Realtime Database status to online.
-                set(userStatusDatabaseRef, {
-                    state: 'online',
-                    last_changed: serverTimestamp(),
-                });
-
                 // When the client disconnects, update the Realtime Database.
+                // This is the source of truth for the connection status.
                 onDisconnect(userStatusDatabaseRef).set({
                     state: 'offline',
                     last_changed: serverTimestamp(),
+                }).then(() => {
+                    // Once the disconnect handler is set, we can safely set the online status.
+                    set(userStatusDatabaseRef, {
+                        state: 'online',
+                        last_changed: serverTimestamp(),
+                    });
                 });
                 
-                // Also when the client disconnects, update Firestore.
-                onDisconnect(userStatusFirestoreRef).update({
-                    status: 'offline',
-                });
-
                 // Update Firestore to 'active' since we are connected.
                 updateDoc(userStatusFirestoreRef, {
                     status: 'active',
@@ -50,10 +46,18 @@ export function usePresence(userId?: string) {
             }
         });
 
+        // The user's status will be set to 'offline' by a Cloud Function 
+        // that listens to the Realtime Database presence path. For now,
+        // we'll rely on the RTDB for the core presence logic and only
+        // update firestore to 'active' on connect.
+
         return () => {
             unsubscribe();
-            // Note: We don't need to manually set to offline here on cleanup.
-            // The `onDisconnect` handlers will take care of this when the connection is truly lost.
+            // On cleanup (e.g. user logs out), manually set status to offline in RTDB
+            set(userStatusDatabaseRef, {
+                state: 'offline',
+                last_changed: serverTimestamp(),
+            });
         };
     }, [userId, database, firestore]);
 }
