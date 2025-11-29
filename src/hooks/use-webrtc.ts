@@ -110,6 +110,31 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     }
   }, [userId, toast, stopScreenShare, localStream]);
 
+  const createPeerConnection = (peerId: string): RTCPeerConnection => {
+    const pc = new RTCPeerConnection(ICE_SERVERS);
+    peerConnectionsRef.current.set(peerId, pc);
+
+    localStream?.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+    pc.ontrack = (event) => {
+      const remoteStream = event.streams[0];
+      setRemoteStreams(prev => new Map(prev).set(peerId, remoteStream));
+      if (event.track.kind === 'video') {
+        setUsersSharingScreen(prev => [...new Set([...prev, peerId])]);
+      }
+    };
+    
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+        pc.close();
+        peerConnectionsRef.current.delete(peerId);
+        setRemoteStreams(prev => { const n = new Map(prev); n.delete(peerId); return n; });
+        setUsersSharingScreen(prev => prev.filter(id => id !== peerId));
+      }
+    };
+
+    return pc;
+  }
 
   const joinRoom = useCallback(async () => {
     if (!userId || !roomId || !firestore) return;
@@ -214,17 +239,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
   const callUser = (peerId: string) => {
     if (!userId || !roomId || !firestore || !localStream) return;
 
-    const pc = new RTCPeerConnection(ICE_SERVERS);
-    peerConnectionsRef.current.set(peerId, pc);
-
-    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-
-    pc.ontrack = (event) => {
-        setRemoteStreams(prev => new Map(prev).set(peerId, event.streams[0]));
-        if (event.track.kind === 'video') {
-            setUsersSharingScreen(prev => [...new Set([...prev, peerId])]);
-        }
-    };
+    const pc = createPeerConnection(peerId);
     
     const callDocRef = doc(collection(firestore, 'webrtc', roomId, 'calls'));
     let candidateUnsub: Unsubscribe | null = null;
@@ -262,16 +277,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     const callerId = callData.callerId;
     if (peerConnectionsRef.current.has(callerId)) return;
 
-    const pc = new RTCPeerConnection(ICE_SERVERS);
-    peerConnectionsRef.current.set(callerId, pc);
-    localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-
-    pc.ontrack = (event) => {
-        setRemoteStreams(prev => new Map(prev).set(callerId, event.streams[0]));
-        if (event.track.kind === 'video') {
-            setUsersSharingScreen(prev => [...new Set([...prev, callerId])]);
-        }
-    };
+    const pc = createPeerConnection(callerId);
 
     const callDocRef = doc(firestore, 'webrtc', roomId, 'calls', callId);
     pc.onicecandidate = event => {
@@ -311,5 +317,3 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     connectedUsers
   };
 }
-
-    
