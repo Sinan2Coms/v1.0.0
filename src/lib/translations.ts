@@ -43,6 +43,14 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.1',
+          date: 'July 2024',
+          changes: [
+            { type: 'fix', description: 'Fixed a critical bug that caused users\' online/offline status to be displayed incorrectly.' },
+            { type: 'update', description: 'The presence system has been overhauled to be more reliable and accurate.' },
+          ]
+        },
+        {
           version: '1.8.0',
           date: 'July 2024',
           changes: [
@@ -193,6 +201,14 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.1',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'fix', description: 'Kullanıcıların çevrimiçi/çevrimdışı durumlarının yanlış görüntülenmesine neden olan kritik bir hata düzeltildi.' },
+            { type: 'update', description: 'Durum sistemi daha güvenilir ve doğru olacak şekilde elden geçirildi.' },
+          ]
+        },
         {
           version: '1.8.0',
           date: 'Temmuz 2024',
