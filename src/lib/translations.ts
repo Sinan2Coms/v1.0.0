@@ -43,6 +43,16 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.2',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Added clear error notifications when microphone or screen share permissions are denied.' },
+            { type: 'fix', description: 'Resolved a critical bug where the current user would not appear in the voice channel participant list.' },
+            { type: 'fix', description: 'Corrected state management issues that caused users to sometimes appear offline incorrectly.' },
+            { type: 'update', description: 'Overhauled the WebRTC and presence systems for significantly improved stability and reliability.' },
+          ]
+        },
+        {
           version: '1.8.1',
           date: 'July 2024',
           changes: [
@@ -201,6 +211,16 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.2',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Mikrofon veya ekran paylaşımı izinleri reddedildiğinde net hata bildirimleri eklendi.' },
+            { type: 'fix', description: 'Mevcut kullanıcının sesli sohbet katılımcı listesinde görünmemesine neden olan kritik bir hata çözüldü.' },
+            { type: 'fix', description: 'Kullanıcıların bazen yanlışlıkla çevrimdışı görünmesine neden olan durum yönetimi sorunları düzeltildi.' },
+            { type: 'update', description: 'WebRTC ve durum sistemleri, önemli ölçüde geliştirilmiş kararlılık ve güvenilirlik için elden geçirildi.' },
+          ]
+        },
         {
           version: '1.8.1',
           date: 'Temmuz 2024',
