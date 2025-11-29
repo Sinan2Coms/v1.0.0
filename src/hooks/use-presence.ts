@@ -64,8 +64,9 @@ export function usePresence(userId?: string) {
             unsubscribe();
             // On a clean unmount (like logout), we immediately set the status to offline.
             // This is faster than waiting for onDisconnect.
-            set(userStatusDatabaseRef, isOfflineForDatabase);
-            updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+            if (userStatusDatabaseRef) {
+                set(userStatusDatabaseRef, isOfflineForDatabase);
+            }
         };
     }, [userId, database, firestore]);
 }
