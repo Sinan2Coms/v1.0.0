@@ -4,7 +4,7 @@
 import type { User } from '@/lib/types';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX, ScreenShare, ScreenShareIcon } from 'lucide-react';
+import { PhoneOff, Mic, MicOff, Settings, Volume2, VolumeX, ScreenShare } from 'lucide-react';
 import { Separator } from '../ui/separator';
 import { Slider } from "@/components/ui/slider"
 import { useState } from 'react';
@@ -68,18 +68,20 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
                         <AvatarImage src={user.photoURL} alt={user.displayName} />
                         <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                         </Avatar>
-                        <div className="flex-1 text-left">
-                            <span className="font-medium">{user.displayName}</span>
+                        <div className="flex-1 text-left flex items-center justify-between">
+                            <span className="font-medium truncate">{user.displayName}</span>
                             {isUserSharingScreen && (
-                                <div className='flex'>
-                                    <Button
-                                        variant="link"
-                                        className="text-xs p-0 h-auto text-primary"
-                                        onClick={() => onViewScreenShare(user.uid)}
-                                    >
-                                        View Stream
-                                    </Button>
-                                </div>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-primary hover:text-primary"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        onViewScreenShare(user.uid);
+                                    }}
+                                >
+                                    <ScreenShare className="h-5 w-5" />
+                                </Button>
                             )}
                         </div>
                         <Button 
