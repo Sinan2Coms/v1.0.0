@@ -1,12 +1,15 @@
 'use client';
 
 import { useUser } from '@/firebase';
+import { usePresence } from '@/hooks/use-presence';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
   const router = useRouter();
+
+  usePresence(user?.uid);
 
   useEffect(() => {
     if (!loading && !user) {

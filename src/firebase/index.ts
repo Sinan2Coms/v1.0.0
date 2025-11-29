@@ -1,5 +1,6 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
+import { getDatabase, type Database } from 'firebase/database';
 import { getFirestore, type Firestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
@@ -9,6 +10,7 @@ export type FirebaseServices = {
   firebaseApp: FirebaseApp;
   auth: Auth;
   firestore: Firestore;
+  database: Database;
 };
 
 export function initializeFirebase(): FirebaseServices {
@@ -17,11 +19,12 @@ export function initializeFirebase(): FirebaseServices {
 
   const auth = getAuth(firebaseApp);
   const firestore = getFirestore(firebaseApp);
+  const database = getDatabase(firebaseApp);
   const storage = getStorage(firebaseApp);
 
-  return { firebaseApp, auth, firestore };
+  return { firebaseApp, auth, firestore, database };
 }
 
 export { FirebaseProvider, FirebaseClientProvider } from './client-provider';
 export { useUser } from './auth/use-user';
-export { useFirebase, useFirebaseApp, useAuth, useFirestore } from './provider';
+export { useFirebase, useFirebaseApp, useAuth, useFirestore, useDatabase } from './provider';
