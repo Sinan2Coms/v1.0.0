@@ -45,19 +45,21 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     unsubscribes?: Map<string, () => void>;
   }>({ unsubscribes: new Map() });
 
-  const cleanupConnections = useCallback(async () => {
-    // Stop local media tracks
-    localStream?.getTracks().forEach((track) => track.stop());
-    setLocalStream(null);
+  const cleanupConnections = useCallback(async (isLeaving = true) => {
+    // Stop local media tracks only if user is intentionally leaving
+    if (isLeaving) {
+      localStream?.getTracks().forEach((track) => track.stop());
+      setLocalStream(null);
+      setIsSharingScreen(false);
+    }
 
     // Close all peer connections
     peerConnectionsRef.current.forEach((pc) => pc.close());
     peerConnectionsRef.current.clear();
     
-    // Clear all state
+    // Clear relevant state
     setRemoteStreams(new Map());
     setUsersSharingScreen([]);
-    setIsSharingScreen(false);
     setConnectedUsers([]);
     callIdsRef.current.clear();
 
@@ -69,7 +71,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     cleanupRefs.current = { unsubscribes: new Map() };
 
     // Attempt to clean up Firestore documents
-    if (userId && roomId) {
+    if (userId && roomId && isLeaving) {
         const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
         try {
             await deleteDoc(presenceDocRef);
@@ -193,6 +195,13 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         event.candidate && addDoc(collection(callDocRef, 'callerCandidates'), event.candidate.toJSON());
     };
     
+    pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+            pc.close();
+            peerConnectionsRef.current.delete(targetUserId);
+        }
+    }
+    
     if (pc.signalingState === 'closed') {
         console.warn(`Peer connection with ${targetUserId} was closed before offer could be created.`);
         return;
@@ -245,6 +254,13 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         }
     };
     
+    pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'disconnected' || pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+            pc.close();
+            peerConnectionsRef.current.delete(callerId);
+        }
+    }
+    
     const offerDescription = new RTCSessionDescription(callData.offer);
     await pc.setRemoteDescription(offerDescription);
 
@@ -271,10 +287,10 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
 
   const joinRoom = useCallback(async () => {
     if (!userId || !roomId) return;
+    await cleanupConnections(false); // Clean up previous state without logging out
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
         setLocalStream(stream);
-        setConnectedUsers([userId]);
 
         // Set presence
         const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
@@ -292,10 +308,10 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         console.error("Could not join room:", error);
         toast({ title: 'Error', description: 'Could not access microphone.', variant: 'destructive' });
     }
-  }, [userId, roomId, toast, firestore]);
+  }, [userId, roomId, toast, firestore, cleanupConnections]);
 
   const leaveRoom = useCallback(() => {
-    cleanupConnections();
+    cleanupConnections(true);
   }, [cleanupConnections]);
 
   useEffect(() => {
@@ -305,7 +321,10 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
     const unsubPresence = onSnapshot(presenceCollection, (snapshot) => {
         const currentPeers = new Set<string>();
-        const latestConnectedUsers: string[] = [userId];
+        const latestConnectedUsers: string[] = [];
+        if (userId) { // Always include self if connected
+             latestConnectedUsers.push(userId);
+        }
         
         snapshot.forEach((doc) => {
             const data = doc.data();
@@ -371,10 +390,11 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
 
   
   useEffect(() => {
+    // This is the final cleanup when the component using the hook unmounts.
     return () => {
-      cleanupConnections();
+      leaveRoom();
     };
-  }, [cleanupConnections]);
+  }, [leaveRoom]);
 
   return {
     localStream,
@@ -388,5 +408,3 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     connectedUsers
   };
 }
-
-    
