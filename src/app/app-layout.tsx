@@ -9,7 +9,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
   const router = useRouter();
 
-  // The usePresence hook is called here and will manage the user's online status.
   usePresence(user?.uid);
 
   useEffect(() => {

@@ -24,7 +24,7 @@ export function usePresence(userId?: string) {
             state: 'online',
             last_changed: serverTimestamp(),
         };
-
+        
         const isOfflineForFirestore = {
             status: 'offline',
             last_changed: firestoreServerTimestamp(),
@@ -37,19 +37,34 @@ export function usePresence(userId?: string) {
         const connectedRef = ref(database, '.info/connected');
 
         const unsubscribe = onValue(connectedRef, (snapshot) => {
-            if (snapshot.val() === true) {
-                 onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
-                    set(userStatusDatabaseRef, isOnlineForDatabase);
-                    updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
-                });
+            if (snapshot.val() === false) {
+                // If the client loses connection, Firestore's `onDisconnect` will take care of it.
+                // We can also immediately update the Firestore document as a fallback.
+                updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
+                return;
             }
+
+            // onDisconnect() is a powerful feature that ensures the user's status is updated
+            // to offline even if they close their browser window or lose connection unexpectedly.
+            onDisconnect(userStatusDatabaseRef).set(isOfflineForDatabase).then(() => {
+                // Once the onDisconnect is established, set the user's status to online.
+                set(userStatusDatabaseRef, isOnlineForDatabase);
+
+                // Also update the Firestore user document.
+                updateDoc(userStatusFirestoreRef, isOnlineForFirestore);
+            });
         });
 
+        // The return function of useEffect is the cleanup function.
+        // It runs when the component unmounts (e.g., on logout or navigation).
         return () => {
             unsubscribe();
-            // When the component unmounts (e.g., logout), set status to offline immediately.
-             if (userId) {
+            // When the component unmounts cleanly, we can immediately set the status to offline.
+            // This is faster than waiting for onDisconnect to trigger.
+            if (userStatusDatabaseRef) {
                 set(userStatusDatabaseRef, isOfflineForDatabase);
+            }
+             if (userStatusFirestoreRef) {
                 updateDoc(userStatusFirestoreRef, isOfflineForFirestore);
             }
         };
