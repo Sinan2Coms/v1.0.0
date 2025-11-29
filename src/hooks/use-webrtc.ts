@@ -96,9 +96,17 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         localStream.getAudioTracks().forEach(t => t.stop());
         setLocalStream(screenStream);
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error starting screen share:", error);
-        toast({ title: "Screen Share Failed", description: "Could not start screen sharing.", variant: "destructive" });
+        if (error.name === 'NotAllowedError') {
+          toast({
+            title: "Screen Share Permission Denied",
+            description: "You need to grant permission to share your screen. Please check your browser settings.",
+            variant: "destructive",
+          });
+        } else {
+          toast({ title: "Screen Share Failed", description: "Could not start screen sharing.", variant: "destructive" });
+        }
     }
   }, [userId, toast, stopScreenShare, localStream]);
 
@@ -132,7 +140,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
                     currentPeers.add(doc.id);
                 }
             });
-            setConnectedUsers([userId, ...Array.from(currentPeers)]);
+            setConnectedUsers(prev => [userId, ...Array.from(currentPeers)]);
             
             // Connect to new peers
             currentPeers.forEach(peerId => {
@@ -189,9 +197,17 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             }
         };
 
-    } catch (error) {
+    } catch (error: any) {
         console.error("Could not join room:", error);
-        toast({ title: 'Error', description: 'Could not access microphone.', variant: 'destructive' });
+        if (error.name === 'NotAllowedError') {
+            toast({
+              title: "Microphone Access Denied",
+              description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings.",
+              variant: "destructive",
+            });
+        } else {
+            toast({ title: 'Error', description: 'Could not access microphone.', variant: 'destructive' });
+        }
     }
   }, [userId, roomId, firestore, toast]);
 
