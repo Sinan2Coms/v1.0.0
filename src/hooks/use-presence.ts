@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { ref, onValue, set, onDisconnect, serverTimestamp } from 'firebase/database';
-import { doc, updateDoc, serverTimestamp as firestoreServerTimestamp } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useDatabase, useFirestore } from '@/firebase';
 
 export function usePresence(userId?: string) {
@@ -30,31 +30,24 @@ export function usePresence(userId?: string) {
 
         const unsubscribe = onValue(connectedRef, (snapshot) => {
             if (snapshot.val() === false) {
-                updateDoc(userStatusFirestoreRef, {
-                    status: 'offline',
-                });
+                // This is a fallback. The onDisconnect should handle this,
+                // but this ensures Firestore is updated if the client detects a disconnect.
+                updateDoc(userStatusFirestoreRef, { status: 'offline' });
                 return;
             }
 
             onDisconnect(userStatusDatabaseRef)
                 .set(isOfflineForDatabase)
                 .then(() => {
+                    onDisconnect(userStatusFirestoreRef).update({ status: 'offline' });
                     set(userStatusDatabaseRef, isOnlineForDatabase);
-                    updateDoc(userStatusFirestoreRef, {
-                        status: 'active',
-                    });
+                    updateDoc(userStatusFirestoreRef, { status: 'active' });
                 });
         });
 
         return () => {
             unsubscribe();
-             // Set offline explicitly on cleanup
-            if (userStatusDatabaseRef) {
-                set(userStatusDatabaseRef, isOfflineForDatabase);
-            }
-            if (userStatusFirestoreRef) {
-                updateDoc(userStatusFirestoreRef, { status: 'offline' });
-            }
+            // Don't set offline here on cleanup, let onDisconnect handle it.
         };
     }, [userId, database, firestore]);
 }
