@@ -70,20 +70,20 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
                         </Avatar>
                         <div className="flex-1 text-left flex items-center justify-between">
                             <span className="font-medium truncate">{user.displayName}</span>
-                            {isUserSharingScreen && (
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-7 w-7 text-primary hover:text-primary"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onViewScreenShare(user.uid);
-                                    }}
-                                >
-                                    <ScreenShare className="h-5 w-5" />
-                                </Button>
-                            )}
                         </div>
+                        {isUserSharingScreen && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-primary hover:text-primary"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onViewScreenShare(user.uid);
+                                }}
+                            >
+                                <ScreenShare className="h-5 w-5" />
+                            </Button>
+                        )}
                         <Button 
                             variant="ghost" 
                             size="icon" 
