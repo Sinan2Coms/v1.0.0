@@ -5,9 +5,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
-// import { VoiceChannelView } from './voice-channel-view';
-// import { ScreenShareView } from './screen-share-view';
-// import { ViewScreenShare } from './view-screen-share';
+import { VoiceChannelView } from './voice-channel-view';
+import { ScreenShareView } from './screen-share-view';
+import { ViewScreenShare } from './view-screen-share';
 import type { Chat, Message, User, Channel, TypingStatus } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -27,11 +27,8 @@ import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimest
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-// import { useWebRTC } from '@/hooks/use-webrtc';
-// import { RemoteAudio } from './remote-audio';
-import { usePresence } from '@/hooks/use-presence';
-import { usePresenceListener } from '@/hooks/use-presence-listener';
-
+import { useWebRTC } from '@/hooks/use-webrtc';
+import { RemoteAudio } from './remote-audio';
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -48,7 +45,7 @@ export default function ChatLayout() {
   const [typingUsers, setTypingUsers] = useState<User[]>([]);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
-  // const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
+  const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
   
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
@@ -58,34 +55,32 @@ export default function ChatLayout() {
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // const voiceChannelId = channels.find(c => c.name === 'general')?.id;
+  const voiceChannelId = channels.find(c => c.name === 'general')?.id;
 
-  // const [viewingScreenShareOf, setViewingScreenShareOf] = useState<string | null>(null);
+  const [viewingScreenShareOf, setViewingScreenShareOf] = useState<string | null>(null);
 
-  // const {
-  //   startScreenShare,
-  //   stopScreenShare,
-  //   isSharingScreen,
-  //   localStream,
-  //   remoteStreams,
-  //   joinRoom,
-  //   leaveRoom,
-  //   usersSharingScreen,
-  //   connectedUsers
-  // } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
-
-  // Manages the current user's presence in Realtime Database
-  usePresence(currentUser?.uid);
-
-  // Listens for all user presence changes in RTDB and syncs them to Firestore
-  usePresenceListener();
+  const {
+    startScreenShare,
+    stopScreenShare,
+    isSharingScreen,
+    localStream,
+    remoteStreams,
+    joinRoom,
+    leaveRoom,
+    usersSharingScreen,
+    connectedUsers
+  } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
 
     const unsubCurrentUser = onSnapshot(doc(firestore, 'users', authUser.uid), (doc) => {
         if (doc.exists()) {
-            setCurrentUser({ ...doc.data(), id: doc.id, uid: doc.id } as User);
+            const userData = { ...doc.data(), id: doc.id, uid: doc.id } as User;
+            setCurrentUser(userData);
+             if (userData.status === 'offline') {
+                updateDoc(doc.ref, { status: 'active' });
+            }
         }
     });
 
@@ -190,15 +185,15 @@ export default function ChatLayout() {
   }, [firestore, selectedChat, users, authUser]);
 
 
-  // useEffect(() => {
-  //   if (inVoiceChat && currentUser) {
-  //     const allKnownUsers = [currentUser, ...users];
-  //     const voiceUsers = allKnownUsers.filter(u => connectedUsers.includes(u.uid));
-  //     setVoiceChatUsers(voiceUsers);
-  //   } else {
-  //     setVoiceChatUsers([]);
-  //   }
-  // }, [inVoiceChat, connectedUsers, currentUser, users]);
+  useEffect(() => {
+    if (inVoiceChat && currentUser) {
+      const allKnownUsers = [currentUser, ...users];
+      const voiceUsers = allKnownUsers.filter(u => connectedUsers.includes(u.uid));
+      setVoiceChatUsers(voiceUsers);
+    } else {
+      setVoiceChatUsers([]);
+    }
+  }, [inVoiceChat, connectedUsers, currentUser, users]);
 
 
   const handleSelectChat = (chat: Chat) => {
@@ -445,29 +440,25 @@ export default function ChatLayout() {
   };
 
   const handleToggleVoiceChat = async () => {
-    toast({
-        title: t.featureUnderConstructionTitle,
-        description: t.featureUnderConstructionDesc,
-    });
-    // if (inVoiceChat) {
-    //     leaveRoom();
-    //     setInVoiceChat(false);
-    //     setViewingScreenShareOf(null);
-    // } else {
-    //     const success = await joinRoom();
-    //     if (success) {
-    //         setInVoiceChat(true);
-    //     }
-    // }
+    if (inVoiceChat) {
+        leaveRoom();
+        setInVoiceChat(false);
+        setViewingScreenShareOf(null);
+    } else {
+        const success = await joinRoom();
+        if (success) {
+            setInVoiceChat(true);
+        }
+    }
   };
 
-  // const handleToggleScreenShare = async () => {
-  //   if (isSharingScreen) {
-  //     stopScreenShare();
-  //   } else {
-  //     await startScreenShare();
-  //   }
-  // };
+  const handleToggleScreenShare = async () => {
+    if (isSharingScreen) {
+      stopScreenShare();
+    } else {
+      await startScreenShare();
+    }
+  };
 
 
   const handleReaction = async (messageId: string, emoji: string) => {
@@ -541,20 +532,20 @@ export default function ChatLayout() {
     }
   };
 
-  // const handleViewScreenShare = (userId: string) => {
-  //   if (remoteStreams.has(userId)) {
-  //     setViewingScreenShareOf(userId);
-  //   } else {
-  //     toast({
-  //       title: "Stream not available",
-  //       description: "The screen share stream for this user is not ready yet.",
-  //       variant: "destructive",
-  //     });
-  //   }
-  // }
+  const handleViewScreenShare = (userId: string) => {
+    if (remoteStreams.has(userId)) {
+      setViewingScreenShareOf(userId);
+    } else {
+      toast({
+        title: "Stream not available",
+        description: "The screen share stream for this user is not ready yet.",
+        variant: "destructive",
+      });
+    }
+  }
 
-  // const screenShareStream = viewingScreenShareOf ? remoteStreams.get(viewingScreenShareOf) : null;
-  // const userSharing = viewingScreenShareOf ? [currentUser, ...users].find(u => u?.uid === viewingScreenShareOf) : null;
+  const screenShareStream = viewingScreenShareOf ? remoteStreams.get(viewingScreenShareOf) : null;
+  const userSharing = viewingScreenShareOf ? [currentUser, ...users].find(u => u?.uid === viewingScreenShareOf) : null;
   
   if (!currentUser) {
     return (
@@ -585,13 +576,13 @@ export default function ChatLayout() {
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenChangelog={() => setIsChangelogOpen(true)}
-          voiceChatUserCount={0}
+          voiceChatUserCount={voiceChatUsers.length}
           t={t}
         />
       </Sidebar>
       <SidebarInset>
         <div className="flex h-full">
-            {/* {isSharingScreen && localStream ? (
+            {isSharingScreen && localStream ? (
                 <ScreenShareView stream={localStream} />
             ) : screenShareStream && userSharing ? (
                 <ViewScreenShare
@@ -599,7 +590,7 @@ export default function ChatLayout() {
                   user={userSharing}
                   onStopViewing={() => setViewingScreenShareOf(null)}
                 />
-            ) : ( */}
+            ) : (
                 <ChatView
                   chat={selectedChat}
                   messages={messages}
@@ -616,8 +607,8 @@ export default function ChatLayout() {
                   allUsers={[currentUser, ...users]}
                   currentUserId={currentUser.uid}
                 />
-            {/* )} */}
-            {/* {inVoiceChat && channels.some(c => c.name === 'general') && (
+            )}
+            {inVoiceChat && channels.some(c => c.name === 'general') && (
               <VoiceChannelView 
                 users={voiceChatUsers} 
                 onLeave={handleToggleVoiceChat} 
@@ -627,7 +618,7 @@ export default function ChatLayout() {
                 usersSharingScreen={usersSharingScreen}
                 onViewScreenShare={handleViewScreenShare}
               />
-            )} */}
+            )}
         </div>
       </SidebarInset>
       <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
@@ -655,12 +646,10 @@ export default function ChatLayout() {
         onOpenChange={setIsChangelogOpen}
         t={t}
       />
-      {/* <RemoteAudio streams={remoteStreams} viewingScreenShareOf={viewingScreenShareOf} /> */}
+      <RemoteAudio streams={remoteStreams} viewingScreenShareOf={viewingScreenShareOf} />
     </SidebarProvider>
   );
 }
 
     
   
-
-    

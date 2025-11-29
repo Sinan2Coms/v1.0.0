@@ -62,9 +62,9 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
           <DropdownMenu key={user.id}>
              <DropdownMenuTrigger asChild>
                 <div 
-                  className="group/voice-user w-full h-auto justify-start p-2 rounded-md hover:bg-accent"
+                  className="group/voice-user flex w-full h-auto justify-start p-2 rounded-md hover:bg-accent cursor-pointer"
                 >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 w-full">
                         <Avatar className="h-8 w-8">
                         <AvatarImage src={user.photoURL} alt={user.displayName} />
                         <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
