@@ -29,6 +29,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { useWebRTC } from '@/hooks/use-webrtc';
 import { RemoteAudio } from './remote-audio';
+import { usePresence } from '@/hooks/use-presence';
 
 
 export default function ChatLayout() {
@@ -71,6 +72,8 @@ export default function ChatLayout() {
     usersSharingScreen,
     connectedUsers
   } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
+
+  usePresence(currentUser?.uid);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -631,3 +634,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
