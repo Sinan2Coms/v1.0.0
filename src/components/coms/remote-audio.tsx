@@ -23,6 +23,9 @@ export function RemoteAudio({ streams, viewingScreenShareOf }: RemoteAudioProps)
                 return;
             }
             
+            const audioTrack = stream.getAudioTracks()[0];
+            if (!audioTrack) return; // Don't create an element if there's no audio track
+
             activeAudioElements.add(userId);
             let audioEl = document.getElementById(`audio-${userId}`) as HTMLAudioElement;
             
@@ -33,8 +36,9 @@ export function RemoteAudio({ streams, viewingScreenShareOf }: RemoteAudioProps)
                 audioContainerRef.current?.appendChild(audioEl);
             }
 
-            if (audioEl.srcObject !== stream) {
-                audioEl.srcObject = stream;
+            const audioStream = new MediaStream([audioTrack]);
+            if (audioEl.srcObject !== audioStream) {
+                audioEl.srcObject = audioStream;
             }
         });
 

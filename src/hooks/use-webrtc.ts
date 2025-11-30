@@ -101,7 +101,6 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
           setUsersSharingScreen(prev => [...new Set([...prev, userId])]);
         }
         
-        // Stop original audio tracks to avoid duplicate audio
         localStream.getAudioTracks().forEach(t => t.stop());
         setLocalStream(screenStream);
 
@@ -133,12 +132,9 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
     pc.ontrack = (event) => {
         setRemoteStreams(prev => {
             const newStreams = new Map(prev);
-            let stream = newStreams.get(peerId);
-            if (!stream) {
-                stream = new MediaStream();
-                newStreams.set(peerId, stream);
-            }
+            let stream = newStreams.get(peerId) || new MediaStream();
             stream.addTrack(event.track);
+            newStreams.set(peerId, stream);
             return newStreams;
         });
 
@@ -248,7 +244,7 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
                     currentPeers.add(doc.id);
                 }
             });
-            setConnectedUsers(prev => [userId, ...Array.from(currentPeers)]);
+            setConnectedUsers([userId, ...Array.from(currentPeers)]);
             
             currentPeers.forEach(peerId => {
                 if (!peerConnectionsRef.current.has(peerId)) {
@@ -271,7 +267,7 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
         const unsubCalls = onSnapshot(incomingCallsQuery, (snapshot) => {
             snapshot.docChanges().forEach(async (change) => {
                 if (change.type === 'added') {
-                    handleIncomingCall(change.doc.id, change.doc.data());
+                    await handleIncomingCall(change.doc.id, change.doc.data());
                 }
             });
         });
@@ -317,7 +313,7 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
         }
         return false;
     }
-  }, [userId, roomId, firestore, toast, callUser, handleIncomingCall, localStream]);
+  }, [userId, roomId, firestore, toast, callUser, handleIncomingCall]);
 
   const leaveRoom = useCallback(() => {
     cleanupRef.current();
@@ -360,9 +356,6 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
     joinRoom,
     leaveRoom,
     usersSharingScreen,
-    connectedUsers,
     voiceChatUsers,
   };
 }
-
-    

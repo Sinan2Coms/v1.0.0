@@ -217,5 +217,3 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
     </div>
   );
 }
-
-    
