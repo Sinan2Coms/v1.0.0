@@ -78,9 +78,6 @@ export default function ChatLayout() {
         if (doc.exists()) {
             const userData = { ...doc.data(), id: doc.id, uid: doc.id } as User;
             setCurrentUser(userData);
-             if (userData.status === 'offline') {
-                updateDoc(doc.ref, { status: 'active' });
-            }
         }
     });
 

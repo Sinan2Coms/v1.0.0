@@ -232,7 +232,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
 
     } catch (error: any) {
         console.error("Could not join room:", error);
-        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.message.includes('Permission denied')) {
             toast({
               title: "Microphone Access Denied",
               description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings and allow access.",
@@ -315,6 +315,20 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     return () => leaveRoom();
   }, [leaveRoom]);
 
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+        if (userId && roomId) {
+            const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
+            deleteDoc(presenceDocRef);
+        }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [userId, roomId, firestore]);
+
   return {
     localStream,
     remoteStreams,
@@ -327,6 +341,3 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     connectedUsers
   };
 }
-
-    
-  

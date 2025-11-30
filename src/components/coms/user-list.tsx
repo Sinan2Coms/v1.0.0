@@ -34,7 +34,7 @@ import {
 import { Input } from '../ui/input';
 import { translations } from '@/lib/translations';
 import { EditProfileDialog } from './edit-profile-dialog';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 
@@ -143,6 +143,9 @@ export function UserList({
   }
 
   const handleLogout = async () => {
+    if (currentUser?.status !== 'offline') {
+        onUpdateStatus('offline');
+    }
     await signOut(auth);
     router.push('/login');
   }

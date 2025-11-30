@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -59,7 +60,7 @@ export default function RegisterPage() {
         displayName: `${firstName} ${lastName}`,
         email: user.email,
         photoURL: user.photoURL,
-        status: 'active',
+        status: 'offline',
         statusMessage: 'Ready to chat!'
       });
       router.push('/');
@@ -82,7 +83,7 @@ export default function RegisterPage() {
         displayName: user.displayName,
         email: user.email,
         photoURL: user.photoURL,
-        status: 'active',
+        status: 'offline',
         statusMessage: 'Ready to chat!'
       }, { merge: true });
       router.push('/');
