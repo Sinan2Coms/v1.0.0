@@ -61,7 +61,9 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
             }
         }
         setIsSharingScreen(false);
-        setUsersSharingScreen(prev => prev.filter(id => id !== userId));
+        if (userId) {
+          setUsersSharingScreen(prev => prev.filter(id => id !== userId));
+        }
 
     } catch (error) {
         console.error("Error getting audio stream after screen share stop:", error);
@@ -101,8 +103,12 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
           setUsersSharingScreen(prev => [...new Set([...prev, userId])]);
         }
         
+        // Stop the original audio tracks, but keep the stream object
         localStream.getAudioTracks().forEach(t => t.stop());
-        setLocalStream(screenStream);
+        
+        // Combine streams
+        const combinedStream = new MediaStream([...screenStream.getTracks()]);
+        setLocalStream(combinedStream);
 
     } catch (error: any) {
         console.error("Error starting screen share:", error);
