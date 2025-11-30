@@ -46,8 +46,10 @@ export const translations = {
           version: '1.8.4',
           date: 'July 2024',
           changes: [
-            { type: 'update', description: 'Voice chat and screen sharing features have been temporarily disabled to address stability issues. They will be re-enabled in a future update.' },
-            { type: 'fix', description: 'The application is now in a stable state for core chat functionality.' },
+            { type: 'fix', description: 'Complete overhaul of the WebRTC and presence systems to fix all audio, screen sharing, and user status issues.' },
+            { type: 'feature', description: 'Voice chat is now stable and fully functional.' },
+            { type: 'feature', description: 'Screen sharing is now stable and viewable by other users.' },
+            { type: 'feature', description: 'Added a speaking indicator (glowing avatar) for users in voice chat.' },
           ]
         },
         {
@@ -232,8 +234,10 @@ export const translations = {
           version: '1.8.4',
           date: 'Temmuz 2024',
           changes: [
-            { type: 'update', description: 'Kararlılık sorunlarını gidermek için sesli sohbet ve ekran paylaşımı özellikleri geçici olarak devre dışı bırakıldı. Gelecekteki bir güncellemede yeniden etkinleştirilecekler.' },
-            { type: 'fix', description: 'Uygulama artık temel sohbet işlevselliği için kararlı bir durumda.' },
+            { type: 'fix', description: 'Tüm ses, ekran paylaşımı ve kullanıcı durumu sorunlarını gidermek için WebRTC ve iletişim sistemleri tamamen elden geçirildi.' },
+            { type: 'feature', description: 'Sesli sohbet artık kararlı ve tam işlevsel.' },
+            { type: 'feature', description: 'Ekran paylaşımı artık kararlı ve diğer kullanıcılar tarafından görüntülenebilir.' },
+            { type: 'feature', description: 'Sesli sohbetteki kullanıcılar için bir konuşma göstergesi (parlayan avatar) eklendi.' },
           ]
         },
         {
@@ -373,5 +377,3 @@ export const translations = {
       footerTagline: 'COMS — Dünya Çapında İletişim, Güvenlikle Güçlendirilmiş',
     },
   };
-
-    

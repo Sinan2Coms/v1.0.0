@@ -38,7 +38,7 @@ const UserVoiceEntry = ({
     onVolumeChange, 
     onToggleMute,
     onViewScreenShare,
-    isSharingScreen: isUserSharingScreen
+    isUserSharingScreen
  }: { 
     user: User, 
     stream: MediaStream | undefined,
@@ -47,7 +47,7 @@ const UserVoiceEntry = ({
     onVolumeChange: (vol: number[]) => void,
     onToggleMute: () => void,
     onViewScreenShare: (userId: string) => void,
-    isSharingScreen: boolean
+    isUserSharingScreen: boolean
 }) => {
     const isSpeaking = useAudioActivity(stream, !isMuted);
 
@@ -158,7 +158,7 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
                 volume={user.uid === currentUserId ? 100 : userVolumes[user.id] ?? 100}
                 onVolumeChange={(vol) => handleVolumeChange(user.id, vol)}
                 onToggleMute={() => user.uid !== currentUserId && toggleUserMute(user.id)}
-                isSharingScreen={usersSharingScreen.includes(user.uid)}
+                isUserSharingScreen={usersSharingScreen.includes(user.uid)}
                 onViewScreenShare={onViewScreenShare}
             />
         ))}

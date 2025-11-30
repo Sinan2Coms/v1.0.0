@@ -45,7 +45,6 @@ export default function ChatLayout() {
   const [typingUsers, setTypingUsers] = useState<User[]>([]);
 
   const [inVoiceChat, setInVoiceChat] = useState(false);
-  const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
   
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
@@ -68,8 +67,9 @@ export default function ChatLayout() {
     joinRoom,
     leaveRoom,
     usersSharingScreen,
-    connectedUsers
-  } = useWebRTC(firestore, currentUser?.uid, voiceChannelId);
+    connectedUsers,
+    voiceChatUsers
+  } = useWebRTC(firestore, currentUser, voiceChannelId, users);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -180,18 +180,6 @@ export default function ChatLayout() {
     };
 
   }, [firestore, selectedChat, users, authUser]);
-
-
-  useEffect(() => {
-    if (inVoiceChat && currentUser) {
-      const allKnownUsers = [currentUser, ...users];
-      const voiceUsers = allKnownUsers.filter(u => connectedUsers.includes(u.uid));
-      setVoiceChatUsers(voiceUsers);
-    } else {
-      setVoiceChatUsers([]);
-    }
-  }, [inVoiceChat, connectedUsers, currentUser, users]);
-
 
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
@@ -649,3 +637,4 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+

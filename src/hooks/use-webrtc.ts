@@ -19,6 +19,7 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 import { useToast } from './use-toast';
+import type { User } from '@/lib/types';
 
 const ICE_SERVERS = {
   iceServers: [
@@ -27,7 +28,7 @@ const ICE_SERVERS = {
   ],
 };
 
-export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string) {
+export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId?: string, allUsers?: User[]) {
   const { toast } = useToast();
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStreams, setRemoteStreams] = useState<Map<string, MediaStream>>(new Map());
@@ -35,8 +36,10 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
   const peerConnectionsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const [usersSharingScreen, setUsersSharingScreen] = useState<string[]>([]);
   const [connectedUsers, setConnectedUsers] = useState<string[]>([]);
-  
+  const [voiceChatUsers, setVoiceChatUsers] = useState<User[]>([]);
+
   const cleanupRef = useRef<() => void>(() => {});
+  const userId = currentUser?.uid;
 
   const stopScreenShare = useCallback(async () => {
     if(!isSharingScreen || !localStream) return;
@@ -58,11 +61,13 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             }
         }
         setIsSharingScreen(false);
+        setUsersSharingScreen(prev => prev.filter(id => id !== userId));
+
     } catch (error) {
         console.error("Error getting audio stream after screen share stop:", error);
         toast({ title: "Audio Error", description: "Could not re-enable microphone.", variant: "destructive" });
     }
-  }, [isSharingScreen, localStream, toast]);
+  }, [isSharingScreen, localStream, toast, userId]);
 
   const startScreenShare = useCallback(async () => {
     if (!userId || !localStream) return;
@@ -92,6 +97,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
         }
         
         setIsSharingScreen(true);
+        setUsersSharingScreen(prev => [...new Set([...prev, userId])]);
         // Stop original audio tracks to avoid duplicate audio
         localStream.getAudioTracks().forEach(t => t.stop());
         setLocalStream(screenStream);
@@ -110,18 +116,26 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     }
   }, [userId, toast, stopScreenShare, localStream]);
 
-  const createPeerConnection = (peerId: string): RTCPeerConnection => {
+  const createPeerConnection = useCallback((peerId: string): RTCPeerConnection => {
     const pc = new RTCPeerConnection(ICE_SERVERS);
-    peerConnectionsRef.current.set(peerId, pc);
 
-    localStream?.getTracks().forEach(track => pc.addTrack(track, localStream));
+    localStream?.getTracks().forEach(track => {
+        try {
+            pc.addTrack(track, localStream);
+        } catch (error) {
+            console.error('Error adding track:', error);
+        }
+    });
 
     pc.ontrack = (event) => {
         setRemoteStreams(prev => {
             const newStreams = new Map(prev);
-            const remoteStream = newStreams.get(peerId) || new MediaStream();
-            event.streams[0].getTracks().forEach(track => remoteStream.addTrack(track));
-            newStreams.set(peerId, remoteStream);
+            let stream = newStreams.get(peerId);
+            if (!stream) {
+                stream = new MediaStream();
+                newStreams.set(peerId, stream);
+            }
+            stream.addTrack(event.track);
             return newStreams;
         });
 
@@ -139,116 +153,13 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
       }
     };
 
+    peerConnectionsRef.current.set(peerId, pc);
     return pc;
-  }
+  }, [localStream]);
 
-  const joinRoom = useCallback(async () => {
-    if (!userId || !roomId || !firestore) return false;
-
-    try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
-        setLocalStream(stream);
-
-        const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
-        await setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() });
-        
-        setConnectedUsers(prev => [...new Set([...prev, userId])]);
-
-        const keepalive = setInterval(() => {
-            if(document.visibilityState === 'visible') {
-                setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
-            }
-        }, 15000);
-        
-        // Setup listener for other users and handle connections
-        const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
-        const unsubPresence = onSnapshot(presenceCollection, (snapshot) => {
-            const currentPeers = new Set<string>();
-            snapshot.forEach((doc) => {
-                const data = doc.data();
-                const isOnline = data.online && (new Date().getTime() - (data.timestamp?.toDate()?.getTime() || 0)) < 30000;
-                if (isOnline && doc.id !== userId) {
-                    currentPeers.add(doc.id);
-                }
-            });
-            setConnectedUsers(prev => [userId, ...Array.from(currentPeers)]);
-            
-            // Connect to new peers
-            currentPeers.forEach(peerId => {
-                if (!peerConnectionsRef.current.has(peerId)) {
-                    callUser(peerId);
-                }
-            });
-
-            // Disconnect from peers that left
-            peerConnectionsRef.current.forEach((pc, peerId) => {
-                if (!currentPeers.has(peerId)) {
-                    pc.close();
-                    peerConnectionsRef.current.delete(peerId);
-                    setRemoteStreams(prev => { const n = new Map(prev); n.delete(peerId); return n; });
-                    setUsersSharingScreen(prev => prev.filter(id => id !== peerId));
-                }
-            });
-        });
-
-        // Setup listener for incoming calls
-        const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
-        const incomingCallsQuery = query(callsCollection, where('calleeId', '==', userId));
-        const unsubCalls = onSnapshot(incomingCallsQuery, (snapshot) => {
-            snapshot.docChanges().forEach(async (change) => {
-                if (change.type === 'added') {
-                    handleIncomingCall(change.doc.id, change.doc.data());
-                }
-            });
-        });
-
-        cleanupRef.current = async () => {
-            clearInterval(keepalive);
-            unsubPresence();
-            unsubCalls();
-            stream?.getTracks().forEach(track => track.stop());
-            peerConnectionsRef.current.forEach(pc => pc.close());
-            peerConnectionsRef.current.clear();
-            setLocalStream(null);
-            setRemoteStreams(new Map());
-            setUsersSharingScreen([]);
-            setConnectedUsers([]);
-            setIsSharingScreen(false);
-
-            // Clean up my documents
-            try {
-                await deleteDoc(presenceDocRef);
-                const q = query(callsCollection, where('callerId', '==', userId));
-                const querySnapshot = await getDocs(q);
-                const batch = writeBatch(firestore);
-                querySnapshot.forEach((doc) => batch.delete(doc.ref));
-                await batch.commit();
-            } catch (error) {
-                console.error("Error during cleanup:", error);
-            }
-        };
-
-        return true;
-
-    } catch (error: any) {
-        console.error("Could not join room:", error);
-        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.message.includes('Permission denied')) {
-            toast({
-              title: "Microphone Access Denied",
-              description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings and allow access.",
-              variant: "destructive",
-              duration: 9000,
-            });
-        } else {
-            toast({ title: 'Error', description: 'Could not access your microphone. Please ensure it is connected and not in use by another application.', variant: 'destructive', duration: 9000 });
-        }
-        return false;
-    }
-  }, [userId, roomId, firestore, toast]);
-
-  const callUser = (peerId: string) => {
+  const callUser = useCallback((peerId: string) => {
     if (!userId || !roomId || !firestore || !localStream) return;
-
+    
     const pc = createPeerConnection(peerId);
     
     const callDocRef = doc(collection(firestore, 'webrtc', roomId, 'calls'));
@@ -280,9 +191,9 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             answerUnsub?.();
         }
     };
-  };
+  }, [userId, roomId, firestore, localStream, createPeerConnection]);
   
-  const handleIncomingCall = async (callId: string, callData: any) => {
+  const handleIncomingCall = useCallback(async (callId: string, callData: any) => {
     if (!userId || !roomId || !firestore || !localStream) return;
     const callerId = callData.callerId;
     if (peerConnectionsRef.current.has(callerId)) return;
@@ -304,16 +215,124 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
             if (candChange.type === 'added') pc.addIceCandidate(new RTCIceCandidate(candChange.doc.data()));
         });
     });
-  };
+  }, [userId, roomId, firestore, localStream, createPeerConnection]);
+
+  const joinRoom = useCallback(async () => {
+    if (!userId || !roomId || !firestore) return false;
+
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+        setLocalStream(stream);
+
+        const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
+        await setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() });
+        
+        setConnectedUsers(prev => [...new Set([...prev, userId])]);
+
+        const keepalive = setInterval(() => {
+            if(document.visibilityState === 'visible') {
+                setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
+            }
+        }, 15000);
+        
+        const presenceCollection = collection(firestore, 'webrtc', roomId, 'presence');
+        const unsubPresence = onSnapshot(presenceCollection, (snapshot) => {
+            const currentPeers = new Set<string>();
+            snapshot.forEach((doc) => {
+                const data = doc.data();
+                const isOnline = data.online && (new Date().getTime() - (data.timestamp?.toDate()?.getTime() || 0)) < 30000;
+                if (isOnline && doc.id !== userId) {
+                    currentPeers.add(doc.id);
+                }
+            });
+            setConnectedUsers(prev => [userId, ...Array.from(currentPeers)]);
+            
+            currentPeers.forEach(peerId => {
+                if (!peerConnectionsRef.current.has(peerId)) {
+                    callUser(peerId);
+                }
+            });
+
+            peerConnectionsRef.current.forEach((pc, peerId) => {
+                if (!currentPeers.has(peerId)) {
+                    pc.close();
+                    peerConnectionsRef.current.delete(peerId);
+                    setRemoteStreams(prev => { const n = new Map(prev); n.delete(peerId); return n; });
+                    setUsersSharingScreen(prev => prev.filter(id => id !== peerId));
+                }
+            });
+        });
+
+        const callsCollection = collection(firestore, 'webrtc', roomId, 'calls');
+        const incomingCallsQuery = query(callsCollection, where('calleeId', '==', userId));
+        const unsubCalls = onSnapshot(incomingCallsQuery, (snapshot) => {
+            snapshot.docChanges().forEach(async (change) => {
+                if (change.type === 'added') {
+                    handleIncomingCall(change.doc.id, change.doc.data());
+                }
+            });
+        });
+
+        cleanupRef.current = async () => {
+            clearInterval(keepalive);
+            unsubPresence();
+            unsubCalls();
+            localStream?.getTracks().forEach(track => track.stop());
+            peerConnectionsRef.current.forEach(pc => pc.close());
+            peerConnectionsRef.current.clear();
+            setLocalStream(null);
+            setRemoteStreams(new Map());
+            setUsersSharingScreen([]);
+            setConnectedUsers([]);
+            setIsSharingScreen(false);
+
+            try {
+                await deleteDoc(presenceDocRef);
+                const q = query(callsCollection, where('callerId', '==', userId));
+                const querySnapshot = await getDocs(q);
+                const batch = writeBatch(firestore);
+                querySnapshot.forEach((doc) => batch.delete(doc.ref));
+                await batch.commit();
+            } catch (error) {
+                console.error("Error during cleanup:", error);
+            }
+        };
+
+        return true;
+
+    } catch (error: any) {
+        console.error("Could not join room:", error);
+        if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError' || error.message.includes('Permission denied')) {
+            toast({
+              title: "Microphone Access Denied",
+              description: "You need to grant permission to use your microphone for voice chat. Please check your browser settings and allow access.",
+              variant: "destructive",
+              duration: 9000,
+            });
+        } else {
+            toast({ title: 'Error', description: 'Could not access your microphone. Please ensure it is connected and not in use by another application.', variant: 'destructive', duration: 9000 });
+        }
+        return false;
+    }
+  }, [userId, roomId, firestore, toast, callUser, handleIncomingCall, localStream]);
 
   const leaveRoom = useCallback(() => {
     cleanupRef.current();
   }, []);
 
-  // Final cleanup on component unmount
   useEffect(() => {
     return () => leaveRoom();
   }, [leaveRoom]);
+
+  useEffect(() => {
+    if (connectedUsers.length > 0 && currentUser && allUsers) {
+        const fullUserList = [currentUser, ...allUsers];
+        const currentVoiceUsers = fullUserList.filter(u => connectedUsers.includes(u.uid));
+        setVoiceChatUsers(currentVoiceUsers);
+    } else {
+        setVoiceChatUsers([]);
+    }
+  }, [connectedUsers, currentUser, allUsers]);
 
   useEffect(() => {
     const handleBeforeUnload = () => {
@@ -338,6 +357,7 @@ export function useWebRTC(firestore: Firestore, userId?: string, roomId?: string
     joinRoom,
     leaveRoom,
     usersSharingScreen,
-    connectedUsers
+    connectedUsers,
+    voiceChatUsers,
   };
 }
