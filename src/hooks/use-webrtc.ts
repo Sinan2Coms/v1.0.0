@@ -97,7 +97,10 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
         }
         
         setIsSharingScreen(true);
-        setUsersSharingScreen(prev => [...new Set([...prev, userId])]);
+        if (userId) {
+          setUsersSharingScreen(prev => [...new Set([...prev, userId])]);
+        }
+        
         // Stop original audio tracks to avoid duplicate audio
         localStream.getAudioTracks().forEach(t => t.stop());
         setLocalStream(screenStream);
@@ -361,3 +364,5 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
     voiceChatUsers,
   };
 }
+
+    

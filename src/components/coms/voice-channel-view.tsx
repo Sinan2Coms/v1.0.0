@@ -158,7 +158,7 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
                 volume={user.uid === currentUserId ? 100 : userVolumes[user.id] ?? 100}
                 onVolumeChange={(vol) => handleVolumeChange(user.id, vol)}
                 onToggleMute={() => user.uid !== currentUserId && toggleUserMute(user.id)}
-                isUserSharingScreen={usersSharingScreen.includes(user.uid)}
+                isUserSharingScreen={usersSharingScreen.includes(user.uid) && user.uid !== currentUserId}
                 onViewScreenShare={onViewScreenShare}
             />
         ))}
@@ -217,3 +217,5 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
     </div>
   );
 }
+
+    
