@@ -22,34 +22,35 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!user || !firestore || !database) return;
 
-    // Create a reference to the user's document in Firestore for status updates
+    // Firestore reference for the user's main profile
     const userDocRef = doc(firestore, 'users', user.uid);
 
-    // Create a reference to the Realtime Database for connection status
+    // Realtime Database references
     const presenceRef = ref(database, `.info/connected`);
     const userStatusRef = ref(database, `status/${user.uid}`);
 
     const listener = onValue(presenceRef, (snapshot) => {
         if (snapshot.val() === false) {
-            // User is offline. Let onDisconnect handle the final state.
-             updateDoc(userDocRef, {
-                status: 'offline'
-            });
+            // User is offline. Firestore will be updated by the RTDB onDisconnect hook.
             return;
         }
 
-        // User is online. Set up onDisconnect hooks.
+        // We're connected. Set up the onDisconnect hook in RTDB.
+        // When the client disconnects, the RTDB server will update the user's status.
         onDisconnect(userStatusRef).set({
             status: 'offline',
             last_changed: serverTimestamp(),
         }).then(() => {
-            // Set the user's status to 'online' in RTDB.
-            set(userStatusRef, {
+            // Once the onDisconnect is established, set the user's current status.
+            // This is the "online" indicator.
+             const currentStatus = {
                 status: 'active',
                 last_changed: serverTimestamp(),
-            });
-            
-            // Also update the user's status in Firestore to 'active'.
+            };
+            set(userStatusRef, currentStatus);
+
+            // Also update the primary status in Firestore to 'active'.
+            // The UI reads from Firestore, so this is critical.
             updateDoc(userDocRef, {
                 status: 'active'
             });
@@ -58,8 +59,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
 
     return () => {
-      // Clean up the listener when the component unmounts
-      // No need to call `off` on the ref with the listener variable
+      // Clean up the listener when the component unmounts.
+      // This is important to prevent memory leaks.
+      // `listener` is the function returned by onValue, which is the unsubscribe function.
+      listener();
     };
 
   }, [user, firestore, database]);
