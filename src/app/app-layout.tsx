@@ -29,18 +29,25 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     const presenceRef = ref(database, `.info/connected`);
     const userStatusRef = ref(database, `status/${user.uid}`);
 
-    onValue(presenceRef, (snapshot) => {
+    const listener = onValue(presenceRef, (snapshot) => {
         if (snapshot.val() === false) {
-            // User is offline, but onDisconnect will handle Firestore update.
+            // User is offline. Let onDisconnect handle the final state.
+             updateDoc(userDocRef, {
+                status: 'offline'
+            });
             return;
         }
 
-        // --- User is Online ---
-
-        // Set the user's status to 'online' in RTDB. 
-        // onDisconnect will automatically set this to 'offline' later.
-        onDisconnect(userStatusRef).set('offline').then(() => {
-            set(userStatusRef, 'online');
+        // User is online. Set up onDisconnect hooks.
+        onDisconnect(userStatusRef).set({
+            status: 'offline',
+            last_changed: serverTimestamp(),
+        }).then(() => {
+            // Set the user's status to 'online' in RTDB.
+            set(userStatusRef, {
+                status: 'active',
+                last_changed: serverTimestamp(),
+            });
             
             // Also update the user's status in Firestore to 'active'.
             updateDoc(userDocRef, {
@@ -49,19 +56,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         });
     });
 
-     // Use onDisconnect to set the user's status to 'offline' in Firestore
-     // when they disconnect. This is the most reliable way.
-     const userFirestoreStatusRef = doc(firestore, 'users', user.uid);
-     onDisconnect(userStatusRef).set('offline'); // For RTDB cleanup
-     const firestoreOnDisconnect = onDisconnect(userFirestoreStatusRef);
-     firestoreOnDisconnect.update({ status: 'offline' });
-
 
     return () => {
-      // Clean up the listeners and onDisconnect handlers when the component unmounts
-      // or the user changes.
-      firestoreOnDisconnect.cancel();
-      onDisconnect(userStatusRef).cancel();
+      // Clean up the listener when the component unmounts
+      // No need to call `off` on the ref with the listener variable
     };
 
   }, [user, firestore, database]);
