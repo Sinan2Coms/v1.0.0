@@ -34,8 +34,9 @@ import {
 import { Input } from '../ui/input';
 import { translations } from '@/lib/translations';
 import { EditProfileDialog } from './edit-profile-dialog';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
+import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 
 
@@ -88,6 +89,7 @@ export function UserList({
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
 
   const friendIds = currentUser.friends || [];
@@ -143,8 +145,10 @@ export function UserList({
   }
 
   const handleLogout = async () => {
-    if (currentUser?.status !== 'offline') {
-        onUpdateStatus('offline');
+    if (currentUser?.uid && firestore) {
+      await updateDoc(doc(firestore, "users", currentUser.uid), {
+        status: 'offline'
+      });
     }
     await signOut(auth);
     router.push('/login');
@@ -383,6 +387,3 @@ export function UserList({
     </>
   );
 }
-
-    
-  

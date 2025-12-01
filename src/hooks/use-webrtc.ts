@@ -236,7 +236,7 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
 
         const keepalive = setInterval(() => {
             if(document.visibilityState === 'visible') {
-                setDoc(presenceDocRef, { online: true, timestamp: serverTimestamp() }, { merge: true });
+                updateDoc(presenceDocRef, { timestamp: serverTimestamp() });
             }
         }, 15000);
         
@@ -338,20 +338,6 @@ export function useWebRTC(firestore: Firestore, currentUser: User | null, roomId
         setVoiceChatUsers([]);
     }
   }, [connectedUsers, currentUser, allUsers]);
-
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-        if (userId && roomId) {
-            const presenceDocRef = doc(firestore, 'webrtc', roomId, 'presence', userId);
-            deleteDoc(presenceDocRef);
-        }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, [userId, roomId, firestore]);
 
   return {
     localStream,
