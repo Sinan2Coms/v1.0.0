@@ -1,17 +1,17 @@
 
 'use client';
 
-import { useUser, useFirestore } from '@/firebase';
+import { useUser, useFirestore, useDatabase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { getDatabase, ref, onDisconnect, set, onValue } from "firebase/database";
+import { ref, onValue, set, onDisconnect } from "firebase/database";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
   const router = useRouter();
   const firestore = useFirestore();
-  const database = getDatabase();
+  const database = useDatabase();
 
   useEffect(() => {
     if (!loading && !user) {
@@ -20,38 +20,49 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [user, loading, router]);
 
   useEffect(() => {
-    if (user && firestore && database) {
-      const userStatusRef = doc(firestore, 'users', user.uid);
-      const amOnline = {
-        state: 'online',
-        last_changed: serverTimestamp(),
-      };
-      const isOffline = {
-        state: 'offline',
-        last_changed: serverTimestamp(),
-      };
+    if (!user || !firestore || !database) return;
 
-      const userStatusDatabaseRef = ref(database, '/status/' + user.uid);
+    // Create a reference to the user's document in Firestore for status updates
+    const userDocRef = doc(firestore, 'users', user.uid);
 
-      onValue(ref(database, '.info/connected'), (snapshot) => {
+    // Create a reference to the Realtime Database for connection status
+    const presenceRef = ref(database, `.info/connected`);
+    const userStatusRef = ref(database, `status/${user.uid}`);
+
+    onValue(presenceRef, (snapshot) => {
         if (snapshot.val() === false) {
-          // This case is rare, but if the client is not connected to RTDB,
-          // we can't trust the presence system. We can't do much here.
-          // The onDisconnect will handle setting the user to offline.
-          return;
+            // User is offline, but onDisconnect will handle Firestore update.
+            return;
         }
 
-        // We're connected (or reconnected)! Set up our presence state in RTDB.
-        onDisconnect(userStatusDatabaseRef).set(isOffline).then(() => {
-          set(userStatusDatabaseRef, amOnline);
+        // --- User is Online ---
 
-          // And also update our Firestore user document.
-          updateDoc(userStatusRef, {
-            status: 'active'
-          });
+        // Set the user's status to 'online' in RTDB. 
+        // onDisconnect will automatically set this to 'offline' later.
+        onDisconnect(userStatusRef).set('offline').then(() => {
+            set(userStatusRef, 'online');
+            
+            // Also update the user's status in Firestore to 'active'.
+            updateDoc(userDocRef, {
+                status: 'active'
+            });
         });
-      });
-    }
+    });
+
+     // Use onDisconnect to set the user's status to 'offline' in Firestore
+     // when they disconnect. This is the most reliable way.
+     const userFirestoreStatusRef = doc(firestore, 'users', user.uid);
+     onDisconnect(userStatusRef).set('offline'); // For RTDB cleanup
+     const firestoreOnDisconnect = onDisconnect(userFirestoreStatusRef);
+     firestoreOnDisconnect.update({ status: 'offline' });
+
+
+    return () => {
+      // Clean up the listeners and onDisconnect handlers when the component unmounts
+      // or the user changes.
+      firestoreOnDisconnect.cancel();
+      onDisconnect(userStatusRef).cancel();
+    };
 
   }, [user, firestore, database]);
 
