@@ -28,11 +28,12 @@ type VoiceChannelViewProps = {
   onViewScreenShare: (userId: string) => void;
   remoteStreams: Map<string, MediaStream>;
   currentUserId?: string;
+  localStream: MediaStream | null;
 };
 
 const UserVoiceEntry = ({ 
     user, 
-    stream,
+    isSpeaking,
     isMuted, 
     volume, 
     onVolumeChange, 
@@ -41,7 +42,7 @@ const UserVoiceEntry = ({
     isUserSharingScreen
  }: { 
     user: User, 
-    stream: MediaStream | undefined,
+    isSpeaking: boolean,
     isMuted: boolean,
     volume: number,
     onVolumeChange: (vol: number[]) => void,
@@ -49,8 +50,7 @@ const UserVoiceEntry = ({
     onViewScreenShare: (userId: string) => void,
     isUserSharingScreen: boolean
 }) => {
-    const isSpeaking = useAudioActivity(stream, !isMuted);
-
+    
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -120,12 +120,14 @@ const UserVoiceEntry = ({
 };
 
 
-export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t, usersSharingScreen, onViewScreenShare, remoteStreams, currentUserId }: VoiceChannelViewProps) {
+export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharingScreen, t, usersSharingScreen, onViewScreenShare, remoteStreams, currentUserId, localStream }: VoiceChannelViewProps) {
     const [isMicMuted, setIsMicMuted] = useState(false);
     const [isDeafened, setIsDeafened] = useState(false);
     const [masterVolume, setMasterVolume] = useState(50);
     const [userVolumes, setUserVolumes] = useState<Record<string, number>>({});
     const [userMutes, setUserMutes] = useState<Record<string, boolean>>({});
+
+    const isCurrentUserSpeaking = useAudioActivity(localStream, !isMicMuted);
 
     const handleVolumeChange = (userId: string, volume: number[]) => {
         setUserVolumes(prev => ({ ...prev, [userId]: volume[0] }));
@@ -149,19 +151,24 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
         <p className="text-xs text-muted-foreground">general</p>
       </header>
       <div className="flex-1 space-y-2 overflow-y-auto p-4">
-        {users.map(user => (
-            <UserVoiceEntry
-                key={user.id}
-                user={user}
-                stream={user.uid === currentUserId ? undefined : remoteStreams.get(user.uid)}
-                isMuted={user.uid === currentUserId ? isMicMuted : (userMutes[user.id] || isDeafened)}
-                volume={user.uid === currentUserId ? 100 : userVolumes[user.id] ?? 100}
-                onVolumeChange={(vol) => handleVolumeChange(user.id, vol)}
-                onToggleMute={() => user.uid !== currentUserId && toggleUserMute(user.id)}
-                isUserSharingScreen={usersSharingScreen.includes(user.uid) && user.uid !== currentUserId}
-                onViewScreenShare={onViewScreenShare}
-            />
-        ))}
+        {users.map(user => {
+            const isCurrentUser = user.uid === currentUserId;
+            return (
+                <UserVoiceEntryWithActivity
+                    key={user.id}
+                    user={user}
+                    isCurrentUser={isCurrentUser}
+                    isCurrentUserSpeaking={isCurrentUserSpeaking}
+                    stream={remoteStreams.get(user.uid)}
+                    isMuted={isCurrentUser ? isMicMuted : (userMutes[user.id] || isDeafened)}
+                    volume={isCurrentUser ? 100 : userVolumes[user.id] ?? 100}
+                    onVolumeChange={(vol) => handleVolumeChange(user.id, vol)}
+                    onToggleMute={() => !isCurrentUser && toggleUserMute(user.id)}
+                    isUserSharingScreen={usersSharingScreen.includes(user.uid) && !isCurrentUser}
+                    onViewScreenShare={onViewScreenShare}
+                />
+            );
+        })}
       </div>
       <Separator />
       <div className="space-y-4 p-4">
@@ -217,3 +224,19 @@ export function VoiceChannelView({ users, onLeave, onToggleScreenShare, isSharin
     </div>
   );
 }
+
+// Wrapper component to handle the audio activity hook conditionally
+const UserVoiceEntryWithActivity = (props: {
+    user: User,
+    stream: MediaStream | undefined,
+    isCurrentUser: boolean,
+    isCurrentUserSpeaking: boolean,
+} & Omit<React.ComponentProps<typeof UserVoiceEntry>, 'isSpeaking' | 'stream'>) => {
+    
+    const isRemoteUserSpeaking = useAudioActivity(props.stream, !props.isMuted);
+    const isSpeaking = props.isCurrentUser ? props.isCurrentUserSpeaking : isRemoteUserSpeaking;
+    
+    return <UserVoiceEntry {...props} isSpeaking={isSpeaking} />;
+};
+
+    

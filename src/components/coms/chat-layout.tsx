@@ -603,6 +603,7 @@ export default function ChatLayout() {
                 onViewScreenShare={handleViewScreenShare}
                 remoteStreams={remoteStreams}
                 currentUserId={currentUser.uid}
+                localStream={localStream}
               />
             )}
         </div>
@@ -636,3 +637,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
