@@ -5,9 +5,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset } from '@/components/ui/sidebar';
 import { UserList } from './user-list';
 import { ChatView } from './chat-view';
-import { VoiceChannelView } from './voice-channel-view';
-import { ScreenShareView } from './screen-share-view';
-import { ViewScreenShare } from './view-screen-share';
 import type { Chat, Message, User, Channel, TypingStatus } from '@/lib/types';
 import { useToast } from "@/hooks/use-toast";
 import { translations } from '@/lib/translations';
@@ -27,8 +24,6 @@ import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimest
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
-import { useWebRTC } from '@/hooks/use-webrtc';
-import { RemoteAudio } from './remote-audio';
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -44,8 +39,6 @@ export default function ChatLayout() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [typingUsers, setTypingUsers] = useState<User[]>([]);
 
-  const [inVoiceChat, setInVoiceChat] = useState(false);
-  
   const [language, setLanguage] = useState('en');
   const t = translations[language as keyof typeof translations];
   const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
@@ -54,21 +47,6 @@ export default function ChatLayout() {
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const voiceChannelId = channels.find(c => c.name === 'general')?.id;
-
-  const [viewingScreenShareOf, setViewingScreenShareOf] = useState<string | null>(null);
-
-  const {
-    startScreenShare,
-    stopScreenShare,
-    isSharingScreen,
-    localStream,
-    remoteStreams,
-    joinRoom,
-    leaveRoom,
-    usersSharingScreen,
-    voiceChatUsers
-  } = useWebRTC(firestore, currentUser, voiceChannelId, users);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -423,28 +401,6 @@ export default function ChatLayout() {
     });
   };
 
-  const handleToggleVoiceChat = async () => {
-    if (inVoiceChat) {
-        leaveRoom();
-        setInVoiceChat(false);
-        setViewingScreenShareOf(null);
-    } else {
-        const success = await joinRoom();
-        if (success) {
-            setInVoiceChat(true);
-        }
-    }
-  };
-
-  const handleToggleScreenShare = async () => {
-    if (isSharingScreen) {
-      stopScreenShare();
-    } else {
-      await startScreenShare();
-    }
-  };
-
-
   const handleReaction = async (messageId: string, emoji: string) => {
     if (!selectedChat || !currentUser || !firestore) return;
   
@@ -515,21 +471,6 @@ export default function ChatLayout() {
         });
     }
   };
-
-  const handleViewScreenShare = (userId: string) => {
-    if (remoteStreams.has(userId)) {
-      setViewingScreenShareOf(userId);
-    } else {
-      toast({
-        title: "Stream not available",
-        description: "The screen share stream for this user is not ready yet.",
-        variant: "destructive",
-      });
-    }
-  }
-
-  const screenShareStream = viewingScreenShareOf ? remoteStreams.get(viewingScreenShareOf) : null;
-  const userSharing = viewingScreenShareOf ? [currentUser, ...users].find(u => u?.uid === viewingScreenShareOf) : null;
   
   if (!currentUser) {
     return (
@@ -560,53 +501,24 @@ export default function ChatLayout() {
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenChangelog={() => setIsChangelogOpen(true)}
-          voiceChatUserCount={voiceChatUsers.length}
           t={t}
         />
       </Sidebar>
       <SidebarInset>
-        <div className="flex h-full">
-            {isSharingScreen && localStream ? (
-                <ScreenShareView stream={localStream} />
-            ) : screenShareStream && userSharing ? (
-                <ViewScreenShare
-                  stream={screenShareStream}
-                  user={userSharing}
-                  onStopViewing={() => setViewingScreenShareOf(null)}
-                />
-            ) : (
-                <ChatView
-                  chat={selectedChat}
-                  messages={messages}
-                  onSendMessage={handleSendMessage}
-                  onTyping={handleTyping}
-                  typingUsers={typingUsers}
-                  onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                  isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                  onJoinVoice={channels.some(c => c.name === 'general') ? handleToggleVoiceChat : undefined}
-                  inVoiceChat={inVoiceChat}
-                  t={t}
-                  onReaction={handleReaction}
-                  onDeleteMessage={handleDeleteMessage}
-                  allUsers={[currentUser, ...users]}
-                  currentUserId={currentUser.uid}
-                />
-            )}
-            {inVoiceChat && channels.some(c => c.name === 'general') && (
-              <VoiceChannelView 
-                users={voiceChatUsers} 
-                onLeave={handleToggleVoiceChat} 
-                onToggleScreenShare={handleToggleScreenShare}
-                isSharingScreen={isSharingScreen}
-                t={t}
-                usersSharingScreen={usersSharingScreen}
-                onViewScreenShare={handleViewScreenShare}
-                remoteStreams={remoteStreams}
-                currentUserId={currentUser.uid}
-                localStream={localStream}
-              />
-            )}
-        </div>
+        <ChatView
+          chat={selectedChat}
+          messages={messages}
+          onSendMessage={handleSendMessage}
+          onTyping={handleTyping}
+          typingUsers={typingUsers}
+          onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+          isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+          t={t}
+          onReaction={handleReaction}
+          onDeleteMessage={handleDeleteMessage}
+          allUsers={[currentUser, ...users]}
+          currentUserId={currentUser.uid}
+        />
       </SidebarInset>
       <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
         <AlertDialogContent>
@@ -633,9 +545,6 @@ export default function ChatLayout() {
         onOpenChange={setIsChangelogOpen}
         t={t}
       />
-      <RemoteAudio streams={remoteStreams} viewingScreenShareOf={viewingScreenShareOf} />
     </SidebarProvider>
   );
 }
-
-    

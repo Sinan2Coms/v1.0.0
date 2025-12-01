@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.5',
+          date: 'July 2024',
+          changes: [
+            { type: 'fix', description: 'Rollback of unstable WebRTC and presence features to improve application stability.' },
+            { type: 'update', description: 'Voice chat, screen sharing, and real-time status indicators are temporarily disabled for rework.' },
+            { type: 'fix', description: 'Resolved critical errors related to mixed import/exports and incorrect hook usage.' },
+          ]
+        },
+        {
           version: '1.8.4',
           date: 'July 2024',
           changes: [
@@ -231,6 +240,15 @@ export const translations = {
       badgeUpdate: 'Güncelleme',
       changelog: [
         {
+          version: '1.8.5',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'fix', description: 'Uygulama kararlılığını artırmak için kararsız WebRTC ve iletişim özellikleri geri alındı.' },
+            { type: 'update', description: 'Sesli sohbet, ekran paylaşımı ve gerçek zamanlı durum göstergeleri yeniden çalışmak üzere geçici olarak devre dışı bırakıldı.' },
+            { type: 'fix', description: 'Karışık içe/dışa aktarımlar ve yanlış kanca kullanımıyla ilgili kritik hatalar çözüldü.' },
+          ]
+        },
+        {
           version: '1.8.4',
           date: 'Temmuz 2024',
           changes: [
@@ -313,7 +331,7 @@ export const translations = {
           changes: [
             { type: 'fix', description: 'Varsayılan kanalların oluşturulmasını engelleyen bir izin sorunu çözüldü.' },
             { type: 'update', description: 'Daha iyi güvenilirlik için uygulama başlangıç dizisi iyileştirildi.' },
-          ],
+          ]
         },
         {
           version: '1.7',

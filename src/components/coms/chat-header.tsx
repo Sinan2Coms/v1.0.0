@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { Chat, User } from '@/lib/types';
-import { Phone, Video, MoreVertical, Hash, ShieldX, Headset } from 'lucide-react';
+import { Phone, Video, MoreVertical, Hash, ShieldX } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,8 +20,6 @@ type ChatHeaderProps = {
   chat: Chat;
   onBlockUser?: () => void;
   isBlocked?: boolean;
-  onJoinVoice?: () => void;
-  inVoiceChat?: boolean;
   t: typeof translations['en'];
 };
 
@@ -31,6 +29,8 @@ const getStatusInfo = (status: User['status']) => {
       return { color: 'text-green-500', text: 'Active' };
     case 'away':
       return { color: 'text-yellow-500', text: 'Away' };
+    case 'busy':
+        return { color: 'text-red-500', text: 'Busy' };
     case 'offline':
       return { color: 'text-gray-500', text: 'Offline' };
     default:
@@ -38,11 +38,10 @@ const getStatusInfo = (status: User['status']) => {
   }
 };
 
-export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t }: ChatHeaderProps) {
+export function ChatHeader({ chat, onBlockUser, isBlocked, t }: ChatHeaderProps) {
   const isUser = chat.type !== 'channel';
   const user = isUser ? (chat as User) : null;
   const statusInfo = user ? getStatusInfo(user.status) : null;
-  const isGeneralChannel = chat.name === 'general';
 
   return (
     <header className="flex items-center gap-4 border-b p-4">
@@ -68,12 +67,6 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, onJoinVoice, inVoiceC
            </div>
         )}
       </div>
-       {isGeneralChannel && onJoinVoice && (
-          <Button onClick={onJoinVoice} variant={inVoiceChat ? "secondary" : "outline"}>
-            <Headset className="h-5 w-5 mr-2" />
-            {inVoiceChat ? t.voiceConnected : t.joinVoice}
-          </Button>
-        )}
       {isUser && (
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" className="rounded-full">

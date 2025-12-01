@@ -18,8 +18,6 @@ type ChatViewProps = {
   typingUsers: User[];
   onBlockUser?: () => void;
   isBlocked?: boolean;
-  onJoinVoice?: () => void;
-  inVoiceChat?: boolean;
   t: typeof translations['en'];
   onReaction: (messageId: string, emoji: string) => void;
   onDeleteMessage: (messageId: string) => void;
@@ -27,7 +25,7 @@ type ChatViewProps = {
   currentUserId: string;
 };
 
-export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, onJoinVoice, inVoiceChat, t, onReaction, onDeleteMessage, allUsers, currentUserId }: ChatViewProps) {
+export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, t, onReaction, onDeleteMessage, allUsers, currentUserId }: ChatViewProps) {
   if (!chat) {
     return (
       <div className="flex h-full flex-1 flex-col items-center justify-center bg-background text-muted-foreground">
@@ -44,8 +42,6 @@ export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers,
         chat={chat} 
         onBlockUser={onBlockUser}
         isBlocked={isBlocked}
-        onJoinVoice={onJoinVoice}
-        inVoiceChat={inVoiceChat}
         t={t}
        />
       <div className="flex-1 overflow-y-auto p-4 md:p-6">
