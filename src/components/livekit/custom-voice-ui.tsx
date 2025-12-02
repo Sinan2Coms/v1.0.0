@@ -22,7 +22,7 @@ export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
   const participants = useParticipants();
   const audioTracks = useTracks([Track.Source.Audio], { onlySubscribed: true });
   
-  const { isMuted, isScreenShareEnabled, lastScreenShareError } = localParticipant;
+  const { isMuted, isScreenShareEnabled } = localParticipant;
 
   const toggleScreenShare = () => {
     localParticipant.setScreenShareEnabled(!isScreenShareEnabled).then(() => {

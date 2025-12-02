@@ -32,7 +32,7 @@ export function VolumeControl({ participant }: VolumeControlProps) {
                 variant="ghost" 
                 size="icon" 
                 className={cn(
-                    "h-7 w-7 rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity",
+                    "h-7 w-7 rounded-full text-muted-foreground transition-opacity",
                     showSlider && "opacity-100"
                 )}
             >
