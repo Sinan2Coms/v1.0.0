@@ -16,7 +16,7 @@ interface VolumeControlProps {
 
 export function VolumeControl({ participant }: VolumeControlProps) {
   const [showSlider, setShowSlider] = useState(false);
-  const audioTrack = participant.getTrack(Track.Source.Audio)?.publication;
+  const audioTrack = participant.getTrackPublication(Track.Source.Audio);
   const { volume } = useTrackVolume(audioTrack);
 
   const handleVolumeChange = (value: number[]) => {
@@ -36,8 +36,7 @@ export function VolumeControl({ participant }: VolumeControlProps) {
                 variant="ghost" 
                 size="icon" 
                 className={cn(
-                    "h-7 w-7 rounded-full text-muted-foreground transition-opacity",
-                    showSlider && "opacity-100"
+                    "h-7 w-7 rounded-full text-muted-foreground transition-opacity"
                 )}
             >
                 <Volume2 className="h-4 w-4" />
