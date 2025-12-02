@@ -22,7 +22,7 @@ export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
   const participants = useParticipants();
   const audioTracks = useTracks([Track.Source.Audio], { onlySubscribed: true });
   
-  const { isMuted, isScreenShareEnabled } = localParticipant;
+  const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
   const toggleScreenShare = () => {
     localParticipant.setScreenShareEnabled(!isScreenShareEnabled).then(() => {
@@ -71,7 +71,7 @@ export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
           className="rounded-full w-12 h-12"
           onClick={() => localParticipant.setMicrophoneEnabled(!localParticipant.isMicrophoneEnabled)}
         >
-          {isMuted ? <MicOff className="text-red-500" /> : <Mic />}
+          {isMicrophoneEnabled ? <Mic /> : <MicOff className="text-red-500" />}
         </Button>
         <Button
           variant="ghost"
