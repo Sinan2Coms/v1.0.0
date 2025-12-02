@@ -61,3 +61,5 @@ export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers,
     </div>
   );
 }
+
+    
