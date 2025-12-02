@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2 } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -57,6 +57,8 @@ type UserListProps = {
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
   onOpenChangelog: () => void;
+  onJoinVoice: (channel: Channel) => void;
+  activeVoiceChannel: Channel | null;
   t: typeof translations['en'];
 };
 
@@ -79,7 +81,7 @@ export function UserList({
     currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
-    language, setLanguage, onOpenSettings, onOpenChangelog, t 
+    language, setLanguage, onOpenSettings, onOpenChangelog, onJoinVoice, activeVoiceChannel, t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
@@ -250,6 +252,16 @@ export function UserList({
                   <Hash className="h-4 w-4 text-muted-foreground" />
                   <span>{channel.name}</span>
                 </SidebarMenuButton>
+                <SidebarMenuAction asChild>
+                    <Button 
+                        variant="ghost" 
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={() => onJoinVoice(channel)}
+                    >
+                      <Volume2 className={cn("h-4 w-4 text-muted-foreground", activeVoiceChannel?.id === channel.id && "text-green-500")} />
+                    </Button>
+                </SidebarMenuAction>
               </SidebarMenuItem>
             ))}
           </SidebarMenu>

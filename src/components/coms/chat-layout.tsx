@@ -24,6 +24,7 @@ import { collection, doc, onSnapshot, setDoc, query, where, addDoc, serverTimest
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import LiveKitRoom from '../livekit/livekit-room';
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -46,6 +47,8 @@ export default function ChatLayout() {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const [voiceChannel, setVoiceChannel] = useState<Channel | null>(null);
 
 
   useEffect(() => {
@@ -471,7 +474,15 @@ export default function ChatLayout() {
         });
     }
   };
-  
+
+  const handleJoinVoice = (channel: Channel) => {
+    if (voiceChannel?.id === channel.id) {
+        setVoiceChannel(null); // Leave if already in it
+    } else {
+        setVoiceChannel(channel);
+    }
+  };
+
   if (!currentUser) {
     return (
         <div className="flex h-screen w-screen items-center justify-center">
@@ -501,24 +512,36 @@ export default function ChatLayout() {
           setLanguage={setLanguage}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenChangelog={() => setIsChangelogOpen(true)}
+          onJoinVoice={handleJoinVoice}
+          activeVoiceChannel={voiceChannel}
           t={t}
         />
       </Sidebar>
       <SidebarInset>
-        <ChatView
-          chat={selectedChat}
-          messages={messages}
-          onSendMessage={handleSendMessage}
-          onTyping={handleTyping}
-          typingUsers={typingUsers}
-          onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-          isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-          t={t}
-          onReaction={handleReaction}
-          onDeleteMessage={handleDeleteMessage}
-          allUsers={[currentUser, ...users]}
-          currentUserId={currentUser.uid}
-        />
+        <div className="flex flex-1 h-full">
+            <ChatView
+              chat={selectedChat}
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              onTyping={handleTyping}
+              typingUsers={typingUsers}
+              onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+              isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+              t={t}
+              onReaction={handleReaction}
+              onDeleteMessage={handleDeleteMessage}
+              allUsers={[currentUser, ...users]}
+              currentUserId={currentUser.uid}
+            />
+            {voiceChannel && currentUser && (
+                <LiveKitRoom
+                    roomName={voiceChannel.id}
+                    user={currentUser}
+                    onLeave={() => setVoiceChannel(null)}
+                    t={t}
+                />
+            )}
+        </div>
       </SidebarInset>
       <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
         <AlertDialogContent>
