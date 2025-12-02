@@ -6,28 +6,26 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import { MicOff } from 'lucide-react';
 import type { User } from '@/lib/types';
-
+import { VolumeControl } from './volume-control';
 
 interface ParticipantTileProps {
     participant: Participant;
-    isSpeaking?: boolean; // Optional for remote, required for local
-    isMuted?: boolean; // Optional for remote, required for local
+    isLocal?: boolean;
 }
 
-export function ParticipantTile({ participant, ...props }: ParticipantTileProps) {
+export function ParticipantTile({ participant, isLocal = false }: ParticipantTileProps) {
   const isSpeaking = useIsSpeaking(participant);
   const metadata: User | undefined = participant.metadata ? JSON.parse(participant.metadata) : undefined;
   
   const displayName = metadata?.displayName || participant.identity;
   const photoURL = metadata?.photoURL;
   
-  const finalIsSpeaking = props.isSpeaking !== undefined ? props.isSpeaking : isSpeaking;
-  const isMuted = props.isMuted !== undefined ? props.isMuted : participant.isMicrophoneMuted;
+  const isMuted = participant.isMicrophoneMuted;
 
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 group">
         <div className="relative">
-            <Avatar className={cn("h-10 w-10 border-2", finalIsSpeaking ? "border-green-500" : "border-transparent", "transition-all duration-100")}>
+            <Avatar className={cn("h-10 w-10 border-2", isSpeaking ? "border-green-500" : "border-transparent", "transition-all duration-100")}>
                 <AvatarImage src={photoURL} alt={displayName} />
                 <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
             </Avatar>
@@ -37,7 +35,10 @@ export function ParticipantTile({ participant, ...props }: ParticipantTileProps)
                 </div>
             )}
         </div>
-      <p className="font-semibold truncate">{displayName}</p>
+        <p className="font-semibold truncate flex-1">{displayName}</p>
+        {!isLocal && (
+            <VolumeControl participant={participant} />
+        )}
     </div>
   );
 }

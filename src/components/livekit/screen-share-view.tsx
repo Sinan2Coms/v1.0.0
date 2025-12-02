@@ -3,8 +3,14 @@
 
 import { useTracks } from '@livekit/components-react';
 import { Track } from 'livekit-client';
-import { X } from 'lucide-react';
+import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 interface ScreenShareViewProps {
     onStop: () => void;
@@ -13,19 +19,72 @@ interface ScreenShareViewProps {
 export function ScreenShareView({ onStop }: ScreenShareViewProps) {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
 
-    const track = screenShareTracks.length > 0 ? screenShareTracks[0] : null;
+    const track = screenShareTracks.find(t => t.participant.isLocal === false)?.publication.track;
+    const localScreenShareTrack = useTracks([Track.Source.ScreenShare], { participant: useTracks.localParticipant })[0]?.publication.track;
+
+    const videoRef = (el: HTMLVideoElement | null) => {
+        if (el) {
+            if (track) {
+                 track.attach(el);
+            } else if (localScreenShareTrack) {
+                localScreenShareTrack.attach(el);
+            }
+        }
+    }
+    
+    const handleFullscreen = () => {
+        const video = document.querySelector('video');
+        if (video?.requestFullscreen) {
+            video.requestFullscreen();
+        }
+    }
+
+    if (!track && !localScreenShareTrack) {
+        return (
+             <div className="relative flex-1 bg-black/80 flex items-center justify-center p-4">
+                <p className="text-muted-foreground text-center">Waiting for screen share...</p>
+                 <Button
+                    variant="secondary"
+                    className="absolute top-4 right-4 z-10"
+                    onClick={onStop}
+                >
+                    <X className="mr-2 h-4 w-4"/>
+                    Close Viewer
+                </Button>
+            </div>
+        )
+    }
+
 
     return (
         <div className="relative flex-1 bg-black/80 flex items-center justify-center">
-             {track && <video ref={ref => { if(ref) ref.srcObject = track.publication.mediaStream!}} autoPlay style={{ width: '100%', height: '100%', objectFit: 'contain' }} />}
-            <Button
-                variant="destructive"
-                className="absolute top-4 right-4 z-10"
-                onClick={onStop}
-            >
-                <X className="mr-2 h-4 w-4"/>
-                Stop Viewing
-            </Button>
+             <video ref={videoRef} autoPlay style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <div className='absolute top-4 right-4 z-10 flex gap-2'>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                             <Button
+                                variant="secondary"
+                                size="icon"
+                                onClick={handleFullscreen}
+                            >
+                                <Maximize className="h-4 w-4"/>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                            <p>Fullscreen</p>
+                        </TooltipContent>
+                    </Tooltip>
+                </TooltipProvider>
+
+                <Button
+                    variant="secondary"
+                    onClick={onStop}
+                >
+                    <X className="mr-2 h-4 w-4"/>
+                    Stop Viewing
+                </Button>
+            </div>
         </div>
     );
 }

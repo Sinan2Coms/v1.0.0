@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
 import { CustomVoiceUI } from './custom-voice-ui';
+import { RoomOptions } from 'livekit-client';
 
 interface LiveKitRoomProps {
   user: User;
@@ -58,6 +59,13 @@ export default function LiveKitRoom({
     );
   }
 
+  const roomOptions: RoomOptions = {
+    publishDefaults: {
+        videoCodec: 'vp9',
+    },
+    adaptiveStream: true,
+  }
+
   return (
     <LiveKitRoomComponent
       video={false}
@@ -67,6 +75,8 @@ export default function LiveKitRoom({
       data-lk-theme="default"
       style={{ height: '100%' }}
       onDisconnected={onLeave}
+      connectOptions={roomOptions}
+      options={roomOptions}
     >
       <CustomVoiceUI onScreenShareChange={onScreenShareChange} t={t}/>
     </LiveKitRoomComponent>

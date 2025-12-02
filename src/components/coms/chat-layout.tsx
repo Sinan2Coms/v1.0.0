@@ -544,7 +544,10 @@ export default function ChatLayout() {
                 <LiveKitRoom
                     user={currentUser}
                     roomName={voiceChannel.id}
-                    onLeave={() => setVoiceChannel(null)}
+                    onLeave={() => {
+                        setVoiceChannel(null);
+                        setIsScreenShareViewActive(false);
+                    }}
                     onScreenShareChange={setIsScreenShareViewActive}
                     t={t}
                 />
