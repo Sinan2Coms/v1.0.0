@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks, useParticipants, useLocalParticipant, useIsSpeaking } from '@livekit/components-react';
+import { useTracks, useParticipants, useLocalParticipant, useIsSpeaking, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -16,6 +16,7 @@ interface CustomVoiceUIProps {
 }
 
 export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
+  const room = useRoomContext();
   const localParticipant = useLocalParticipant();
   const participants = useParticipants();
   const isSpeaking = useIsSpeaking(localParticipant.localParticipant);
@@ -71,7 +72,7 @@ export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
           variant="destructive"
           size="icon"
           className="rounded-full w-12 h-12"
-          onClick={() => localParticipant.localParticipant.disconnect()}
+          onClick={() => room.disconnect()}
         >
           <PhoneOff />
         </Button>
