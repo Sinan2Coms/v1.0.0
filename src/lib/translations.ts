@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.6',
+          date: 'July 2024',
+          changes: [
+            { type: 'feature', description: 'Integrated LiveKit to provide stable, professional-grade voice chat and screen sharing.' },
+            { type: 'fix', description: 'Resolved all outstanding WebRTC, presence, and real-time communication bugs by replacing the manual implementation with LiveKit.' },
+            { type: 'update', description: 'Voice and screen sharing are now fully functional and reliable.' },
+          ]
+        },
+        {
           version: '1.8.5',
           date: 'July 2024',
           changes: [
@@ -239,6 +248,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.6',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'feature', description: 'Kararlı, profesyonel düzeyde sesli sohbet ve ekran paylaşımı sağlamak için LiveKit entegre edildi.' },
+            { type: 'fix', description: 'Manuel uygulamayı LiveKit ile değiştirerek tüm WebRTC, mevcudiyet ve gerçek zamanlı iletişim hataları çözüldü.' },
+            { type: 'update', description: 'Ses ve ekran paylaşımı artık tamamen işlevsel ve güvenilir.' },
+          ]
+        },
         {
           version: '1.8.5',
           date: 'Temmuz 2024',
