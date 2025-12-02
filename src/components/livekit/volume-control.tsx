@@ -1,5 +1,5 @@
 
-'use client';
+"use client";
 
 import { useState } from 'react';
 import { Participant, Track } from 'livekit-client';
@@ -15,13 +15,17 @@ interface VolumeControlProps {
 }
 
 export function VolumeControl({ participant }: VolumeControlProps) {
-  const { volume, updateVolume } = useTrackVolume(
-    Track.Source.Audio,
-    participant
-  );
   const [showSlider, setShowSlider] = useState(false);
+  const audioTrack = participant.getTrack(Track.Source.Audio)?.publication;
+  const { volume } = useTrackVolume(audioTrack);
 
-  if (!participant.isMicrophoneEnabled) {
+  const handleVolumeChange = (value: number[]) => {
+    if (audioTrack?.track) {
+      audioTrack.track.setVolume(value[0] / 100);
+    }
+  };
+
+  if (!participant.isMicrophoneEnabled || !audioTrack) {
     return null;
   }
 
@@ -46,7 +50,7 @@ export function VolumeControl({ participant }: VolumeControlProps) {
                     defaultValue={[volume * 100]}
                     max={100}
                     step={1}
-                    onValueChange={(value) => updateVolume(value[0] / 100)}
+                    onValueChange={handleVolumeChange}
                 />
             </div>
         </PopoverContent>
