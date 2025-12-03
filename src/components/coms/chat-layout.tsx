@@ -25,6 +25,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import LiveKitRoom from '../livekit/livekit-room';
+import { ScreenShareView } from '../livekit/screen-share-view';
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -49,6 +50,8 @@ export default function ChatLayout() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [voiceChannel, setVoiceChannel] = useState<Channel | null>(null);
+  const [isScreenShareActive, setIsScreenShareActive] = useState(false);
+
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -477,6 +480,7 @@ export default function ChatLayout() {
   const handleJoinVoice = (channel: Channel) => {
     if (voiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
+        setIsScreenShareActive(false);
     } else {
         setVoiceChannel(channel);
     }
@@ -484,6 +488,7 @@ export default function ChatLayout() {
 
   const handleLeaveVoice = () => {
     setVoiceChannel(null);
+    setIsScreenShareActive(false);
   }
 
   if (!currentUser) {
@@ -522,29 +527,33 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <main className='flex flex-1 h-full'>
-            <ChatView
-                chat={selectedChat}
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                onTyping={handleTyping}
-                typingUsers={typingUsers}
-                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                t={t}
-                onReaction={handleReaction}
-                onDeleteMessage={handleDeleteMessage}
-                allUsers={[currentUser, ...users]}
-                currentUserId={currentUser.uid}
-            />
+            { isScreenShareActive ? (
+                <ScreenShareView />
+            ) : (
+                <ChatView
+                    chat={selectedChat}
+                    messages={messages}
+                    onSendMessage={handleSendMessage}
+                    onTyping={handleTyping}
+                    typingUsers={typingUsers}
+                    onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                    isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                    t={t}
+                    onReaction={handleReaction}
+                    onDeleteMessage={handleDeleteMessage}
+                    allUsers={[currentUser, ...users]}
+                    currentUserId={currentUser.uid}
+                />
+            )}
+
             {voiceChannel && (
-                 <div className="flex-shrink-0">
-                    <LiveKitRoom
-                        user={currentUser}
-                        roomName={voiceChannel.id}
-                        onLeave={handleLeaveVoice}
-                        t={t}
-                    />
-                </div>
+                <LiveKitRoom
+                    user={currentUser}
+                    roomName={voiceChannel.id}
+                    onLeave={handleLeaveVoice}
+                    onScreenShareChange={setIsScreenShareActive}
+                    t={t}
+                />
             )}
         </main>
       </SidebarInset>

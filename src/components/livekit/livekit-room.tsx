@@ -20,38 +20,6 @@ import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 import { ParticipantTile } from './participant-tile';
 
-function ScreenShareView() {
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    
-    const trackRef = useMemo(() => {
-        return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
-    }, [screenShareTracks]);
-
-    const videoEl = useRef<HTMLVideoElement>(null);
-
-    React.useEffect(() => {
-        const el = videoEl.current;
-        if (el && trackRef) {
-            trackRef.attach(el);
-        }
-        return () => {
-            if (el && trackRef) {
-                trackRef.detach(el);
-            }
-        }
-    }, [trackRef]);
-    
-    if (!trackRef) {
-        return null;
-    }
-
-    return (
-        <div className="flex-1 flex items-center justify-center p-2 bg-black/80 h-full w-full">
-           <video ref={videoEl} className='w-full h-full object-contain' />
-        </div>
-    )
-}
-
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
     const allParticipants = useParticipants({ includeLocal: true });
@@ -73,13 +41,17 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     );
 }
 
-function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
+function InnerLiveKitRoom({ onScreenShareChange, t }: { onScreenShareChange: (isActive: boolean) => void; t: typeof translations['en'] }) {
     const room = useRoomContext();
     const { localParticipant } = useLocalParticipant();
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     const isScreenShareEnabled = screenShareTracks.length > 0;
     
     const { isMicrophoneEnabled, isScreenShareEnabled: isLocalScreenShareEnabled } = localParticipant;
+
+    useEffect(() => {
+        onScreenShareChange(isScreenShareEnabled);
+    }, [isScreenShareEnabled, onScreenShareChange]);
 
     const toggleScreenShare = () => {
         localParticipant.setScreenShareEnabled(!isLocalScreenShareEnabled);
@@ -97,7 +69,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
     return (
         <div className="flex flex-col w-80 h-full border-l bg-secondary/30">
             <div className="flex-1 flex flex-col min-h-0">
-                {isScreenShareEnabled ? <ScreenShareView /> : <CustomVoiceUI t={t} />}
+                <CustomVoiceUI t={t} />
             </div>
             <Separator />
             <div className="flex justify-around items-center p-2 bg-secondary/50">
@@ -134,6 +106,7 @@ interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
+  onScreenShareChange: (isActive: boolean) => void;
   t: typeof translations['en'];
 }
 
@@ -141,6 +114,7 @@ export default function LiveKitRoom({
   user,
   roomName,
   onLeave,
+  onScreenShareChange,
   t,
 }: LiveKitRoomProps) {
   const [token, setToken] = useState('');
@@ -169,7 +143,7 @@ export default function LiveKitRoom({
         }
       }
     })();
-  }, [roomName, user.displayName, user.photoURL, t, toast, onLeave]);
+  }, [roomName, user.displayName, t, toast, onLeave]);
 
   if (token === '') {
     return (
@@ -200,7 +174,7 @@ export default function LiveKitRoom({
       options={roomOptions}
       className='flex h-full'
     >
-        <InnerLiveKitRoom t={t} />
+        <InnerLiveKitRoom onScreenShareChange={onScreenShareChange} t={t} />
     </LiveKitRoomComponent>
   );
 }
