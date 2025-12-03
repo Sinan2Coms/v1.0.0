@@ -518,27 +518,27 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <main className='flex flex-1 h-full'>
-            <ChatView
-                chat={selectedChat}
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                onTyping={handleTyping}
-                typingUsers={typingUsers}
-                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                t={t}
-                onReaction={handleReaction}
-                onDeleteMessage={handleDeleteMessage}
-                allUsers={[currentUser, ...users]}
-                currentUserId={currentUser.uid}
-            />
-            
-            {voiceChannel && currentUser && (
+            {voiceChannel ? (
                 <LiveKitRoom
                     user={currentUser}
                     roomName={voiceChannel.id}
                     onLeave={() => setVoiceChannel(null)}
                     t={t}
+                />
+            ) : (
+                <ChatView
+                    chat={selectedChat}
+                    messages={messages}
+                    onSendMessage={handleSendMessage}
+                    onTyping={handleTyping}
+                    typingUsers={typingUsers}
+                    onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                    isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                    t={t}
+                    onReaction={handleReaction}
+                    onDeleteMessage={handleDeleteMessage}
+                    allUsers={[currentUser, ...users]}
+                    currentUserId={currentUser.uid}
                 />
             )}
         </main>
@@ -571,5 +571,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    

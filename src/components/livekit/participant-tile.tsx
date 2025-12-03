@@ -1,6 +1,6 @@
 
 'use client';
-import { Participant, Track } from 'livekit-client';
+import { Participant } from 'livekit-client';
 import { useIsSpeaking } from '@livekit/components-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
