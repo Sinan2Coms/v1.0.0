@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useLocalParticipant, useTracks } from '@livekit/components-react';
+import { useTracks } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -11,26 +11,26 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import React from 'react';
 
 interface ScreenShareViewProps {
     onStop: () => void;
 }
 
 export function ScreenShareView({ onStop }: ScreenShareViewProps) {
-    const { localParticipant } = useLocalParticipant();
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     
-    // Find the first remote screen share track
-    const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
-    
-    // Find the local screen share track
-    const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
+    // Find the first remote screen share track, otherwise use the local one.
+    const trackRef = React.useMemo(() => {
+        const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
+        const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
+        return remoteTrack || localTrack;
+    }, [screenShareTracks]);
 
-    const track = remoteTrack || localTrack;
 
     const videoRef = (el: HTMLVideoElement | null) => {
-        if (el && track) {
-            track.attach(el);
+        if (el && trackRef) {
+            trackRef.attach(el);
         }
     }
     
@@ -41,7 +41,7 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
         }
     }
 
-    if (!track) {
+    if (!trackRef) {
         return (
              <div className="relative flex-1 bg-black/80 flex items-center justify-center p-4">
                 <p className="text-muted-foreground text-center">Waiting for screen share...</p>
