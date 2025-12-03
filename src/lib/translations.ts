@@ -141,8 +141,7 @@ export const translations = {
         {
           version: '1.7.2',
           date: 'July 2024',
-          changes:
-- [
+          changes: [
             { type: 'feature', description: 'Added a "What\'s New" changelog to keep you updated on all the latest features and fixes.' },
             { type: 'update', description: 'Removed the "dev-team" channel from the default list.' },
           ]
