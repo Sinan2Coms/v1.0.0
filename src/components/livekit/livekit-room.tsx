@@ -6,6 +6,7 @@ import {
   useRoomContext,
   useTracks,
   useLocalParticipant,
+  useParticipants,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
