@@ -3,19 +3,28 @@
 import React, { useEffect, useState } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
+  useTracks,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
 import { CustomVoiceUI } from './custom-voice-ui';
-import { RoomOptions } from 'livekit-client';
+import { ScreenShareView } from './screen-share-view';
+import { RoomOptions, Track } from 'livekit-client';
 
 interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
   t: typeof translations['en'];
+}
+
+const InnerLiveKitRoom = ({ t }: { t: typeof translations['en'] }) => {
+  const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+  const isScreenShareEnabled = screenShareTracks.length > 0;
+
+  return isScreenShareEnabled ? <ScreenShareView /> : <CustomVoiceUI t={t} />;
 }
 
 export default function LiveKitRoom({
@@ -60,6 +69,7 @@ export default function LiveKitRoom({
   const roomOptions: RoomOptions = {
     publishDefaults: {
         videoCodec: 'vp9',
+        screenShareEncoding: { maxFramerate: 15, maxBitrate: 1_500_000 },
     },
     adaptiveStream: true,
   }
@@ -71,12 +81,12 @@ export default function LiveKitRoom({
       token={token}
       serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL}
       data-lk-theme="default"
-      style={{ height: '100%' }}
+      style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
       onDisconnected={onLeave}
       connectOptions={roomOptions}
       options={roomOptions}
     >
-        <CustomVoiceUI t={t} />
+        <InnerLiveKitRoom t={t} />
     </LiveKitRoomComponent>
   );
 }

@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useTracks, useParticipants, useLocalParticipant, useRoomContext } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { useParticipants, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
@@ -12,44 +11,25 @@ import { translations } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 
 interface CustomVoiceUIProps {
-    onScreenShareChange: (isSharing: boolean) => void;
     t: typeof translations['en'];
 }
 
-export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
+export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const participants = useParticipants();
-  const audioTracks = useTracks([Track.Source.Audio], { onlySubscribed: true });
   
   const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
   const toggleScreenShare = () => {
-    localParticipant.setScreenShareEnabled(!isScreenShareEnabled).then(() => {
-        onScreenShareChange(!isScreenShareEnabled);
-    });
-  }
-
-  const screenShareTrack = useTracks([Track.Source.ScreenShare], {
-    participant: localParticipant,
-  })[0];
-  
-  // Mute all remote participants
-  const toggleMuteAll = () => {
-    participants.forEach(p => {
-        p.audioTracks.forEach(t => {
-            if(t.track) {
-                t.track.setMuted(!t.track.isMuted());
-            }
-        })
-    })
+    localParticipant.setScreenShareEnabled(!isScreenShareEnabled);
   }
 
   return (
     <div className="flex flex-col h-full w-64 border-l bg-secondary/50 p-4">
       <div className="flex-1 min-h-0">
         <h3 className="font-bold text-lg mb-2">{t.voiceConnected}</h3>
-        <ScrollArea className="flex-1 pr-2 h-full">
+        <ScrollArea className="flex-1 pr-2 h-[calc(100%-40px)]">
             <div className="space-y-4">
                 <ParticipantTile
                     participant={localParticipant}
@@ -90,7 +70,6 @@ export function CustomVoiceUI({ onScreenShareChange, t }: CustomVoiceUIProps) {
           <PhoneOff />
         </Button>
       </div>
-       {audioTracks.map(track => <audio key={track.publication.trackSid} ref={ref => { if(ref) ref.srcObject = track.publication.mediaStream! }} autoPlay />)}
     </div>
   );
 }

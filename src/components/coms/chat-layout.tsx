@@ -25,9 +25,6 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import LiveKitRoom from '../livekit/livekit-room';
-import { ScreenShareView } from '../livekit/screen-share-view';
-import { useScreenShare } from '@/hooks/use-screen-share';
-
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -52,9 +49,6 @@ export default function ChatLayout() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [voiceChannel, setVoiceChannel] = useState<Channel | null>(null);
-
-  const { isScreenShareEnabled, stopScreenShare } = useScreenShare(voiceChannel?.id);
-
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -524,24 +518,20 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <main className='flex flex-1 h-full'>
-            {isScreenShareEnabled ? (
-                <ScreenShareView onStop={stopScreenShare} />
-            ) : (
-                <ChatView
-                    chat={selectedChat}
-                    messages={messages}
-                    onSendMessage={handleSendMessage}
-                    onTyping={handleTyping}
-                    typingUsers={typingUsers}
-                    onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                    isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                    t={t}
-                    onReaction={handleReaction}
-                    onDeleteMessage={handleDeleteMessage}
-                    allUsers={[currentUser, ...users]}
-                    currentUserId={currentUser.uid}
-                />
-            )}
+            <ChatView
+                chat={selectedChat}
+                messages={messages}
+                onSendMessage={handleSendMessage}
+                onTyping={handleTyping}
+                typingUsers={typingUsers}
+                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                t={t}
+                onReaction={handleReaction}
+                onDeleteMessage={handleDeleteMessage}
+                allUsers={[currentUser, ...users]}
+                currentUserId={currentUser.uid}
+            />
             
             {voiceChannel && currentUser && (
                 <LiveKitRoom

@@ -13,29 +13,24 @@ import {
 } from "@/components/ui/tooltip"
 import React, { useMemo, useRef } from 'react';
 
-interface ScreenShareViewProps {
-    onStop: () => void;
-}
-
-export function ScreenShareView({ onStop }: ScreenShareViewProps) {
+export function ScreenShareView() {
     const room = useRoomContext();
-    const screenShareTracks = useTracks([Track.Source.ScreenShare], { room });
+    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     
     const trackRef = useMemo(() => {
-        const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
-        const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
-        return remoteTrack || localTrack;
+        return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
     }, [screenShareTracks]);
 
     const videoEl = useRef<HTMLVideoElement>(null);
 
     React.useEffect(() => {
-        if (videoEl.current && trackRef) {
-            trackRef.attach(videoEl.current);
+        const el = videoEl.current;
+        if (el && trackRef) {
+            trackRef.attach(el);
         }
         return () => {
-            if (trackRef) {
-                trackRef.detach();
+            if (el && trackRef) {
+                trackRef.detach(el);
             }
         }
     }, [trackRef]);
@@ -46,11 +41,10 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
         }
     }
     
-    const handleStopViewing = () => {
+    const handleStopSharing = () => {
         if (room.localParticipant.isScreenShareEnabled) {
             room.localParticipant.setScreenShareEnabled(false);
         }
-        onStop();
     }
 
     if (!trackRef) {
@@ -60,10 +54,10 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
                  <Button
                     variant="secondary"
                     className="absolute top-4 right-4 z-10"
-                    onClick={handleStopViewing}
+                    onClick={handleStopSharing}
                 >
                     <X className="mr-2 h-4 w-4"/>
-                    Close Viewer
+                    Stop Sharing
                 </Button>
             </div>
         )
@@ -71,7 +65,7 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
 
     return (
         <div className="relative flex-1 bg-background flex items-center justify-center">
-             <video ref={videoEl} autoPlay className="w-full h-full object-contain" />
+             <video ref={videoEl} width="100%" height="100%" style={{ objectFit: 'contain' }} />
             <div className='absolute top-4 right-4 z-10 flex gap-2'>
                 <TooltipProvider>
                     <Tooltip>
@@ -89,14 +83,15 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
                         </TooltipContent>
                     </Tooltip>
                 </TooltipProvider>
-
-                <Button
-                    variant="secondary"
-                    onClick={handleStopViewing}
-                >
-                    <X className="mr-2 h-4 w-4"/>
-                    {room.localParticipant.isScreenShareEnabled ? 'Stop Sharing' : 'Stop Viewing'}
-                </Button>
+                {room.localParticipant.isScreenShareEnabled &&
+                    <Button
+                        variant="secondary"
+                        onClick={handleStopSharing}
+                    >
+                        <X className="mr-2 h-4 w-4"/>
+                        Stop Sharing
+                    </Button>
+                }
             </div>
         </div>
     );
