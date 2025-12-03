@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks, useLocalParticipant } from '@livekit/components-react';
+import { useTracks, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -18,10 +18,9 @@ interface ScreenShareViewProps {
 }
 
 export function ScreenShareView({ onStop }: ScreenShareViewProps) {
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    const { localParticipant } = useLocalParticipant();
+    const room = useRoomContext();
+    const screenShareTracks = useTracks([Track.Source.ScreenShare], { room });
     
-    // Find the first remote screen share track, otherwise use the local one.
     const trackRef = useMemo(() => {
         const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
         const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
@@ -48,8 +47,8 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
     }
     
     const handleStopViewing = () => {
-        if (localParticipant?.isScreenShareEnabled) {
-            localParticipant.setScreenShareEnabled(false);
+        if (room.localParticipant.isScreenShareEnabled) {
+            room.localParticipant.setScreenShareEnabled(false);
         }
         onStop();
     }
@@ -71,8 +70,8 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
     }
 
     return (
-        <div className="relative flex-1 bg-black/80 flex items-center justify-center">
-             <video ref={videoEl} autoPlay style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        <div className="relative flex-1 bg-background flex items-center justify-center">
+             <video ref={videoEl} autoPlay className="w-full h-full object-contain" />
             <div className='absolute top-4 right-4 z-10 flex gap-2'>
                 <TooltipProvider>
                     <Tooltip>
@@ -96,11 +95,9 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
                     onClick={handleStopViewing}
                 >
                     <X className="mr-2 h-4 w-4"/>
-                    {localParticipant.isScreenShareEnabled ? 'Stop Sharing' : 'Stop Viewing'}
+                    {room.localParticipant.isScreenShareEnabled ? 'Stop Sharing' : 'Stop Viewing'}
                 </Button>
             </div>
         </div>
     );
 }
-
-    

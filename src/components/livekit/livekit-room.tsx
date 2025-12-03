@@ -3,16 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
-  useTracks,
-  useRoomContext
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
 import { CustomVoiceUI } from './custom-voice-ui';
-import { ScreenShareView } from './screen-share-view';
-import { RoomOptions, Track } from 'livekit-client';
+import { RoomOptions } from 'livekit-client';
 
 interface LiveKitRoomProps {
   user: User;
@@ -20,21 +17,6 @@ interface LiveKitRoomProps {
   onLeave?: () => void;
   t: typeof translations['en'];
 }
-
-function useScreenShare() {
-  const room = useRoomContext();
-  const screenShareTracks = useTracks([Track.Source.ScreenShare], { room });
-  const isScreenShareEnabled = screenShareTracks.length > 0;
-  
-  const stopScreenShare = () => {
-    if (room.localParticipant.isScreenShareEnabled) {
-      room.localParticipant.setScreenShareEnabled(false);
-    }
-  };
-
-  return { isScreenShareEnabled, stopScreenShare };
-}
-
 
 export default function LiveKitRoom({
   user,
@@ -94,27 +76,7 @@ export default function LiveKitRoom({
       connectOptions={roomOptions}
       options={roomOptions}
     >
-        <RoomContent t={t} onLeave={onLeave} />
+        <CustomVoiceUI t={t} />
     </LiveKitRoomComponent>
   );
-}
-
-function RoomContent({ t, onLeave }: { t: typeof translations['en'], onLeave?: () => void}) {
-    const { isScreenShareEnabled, stopScreenShare } = useScreenShare();
-    const { localParticipant } = useRoomContext();
-    
-    const handleStopScreenShare = () => {
-        if(localParticipant.isScreenShareEnabled) {
-            stopScreenShare();
-        }
-        if(onLeave) {
-            onLeave();
-        }
-    }
-
-    if (isScreenShareEnabled) {
-        return <ScreenShareView onStop={handleStopScreenShare} />;
-    }
-
-    return <CustomVoiceUI onScreenShareChange={() => {}} t={t} />;
 }
