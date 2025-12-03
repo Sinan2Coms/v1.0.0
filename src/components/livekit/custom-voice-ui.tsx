@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useParticipants, useLocalParticipant, useRoomContext } from '@livekit/components-react';
+import { useParticipants, useRoomContext } from '@livekit/components-react';
 import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
 import { ScrollArea } from '../ui/scroll-area';
@@ -9,6 +9,7 @@ import { Separator } from '../ui/separator';
 import { ParticipantTile } from './participant-tile';
 import { translations } from '@/lib/translations';
 import { cn } from '@/lib/utils';
+import { useLocalParticipant } from '@livekit/components-react';
 
 interface CustomVoiceUIProps {
     t: typeof translations['en'];
@@ -17,10 +18,8 @@ interface CustomVoiceUIProps {
 export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
-  const remoteParticipants = useParticipants();
-  const allParticipants = [localParticipant, ...remoteParticipants];
+  const allParticipants = useParticipants();
 
-  
   const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
   const toggleScreenShare = () => {
