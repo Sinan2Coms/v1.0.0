@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks, useRoomContext } from '@livekit/components-react';
+import { useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -11,18 +11,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import React, { useMemo, useRef } from 'react';
+import React, { useRef } from 'react';
 
-export function ScreenShareView() {
+interface ScreenShareViewProps {
+    trackRef: Track;
+}
+
+export function ScreenShareView({ trackRef }: ScreenShareViewProps) {
     const room = useRoomContext();
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    
-    const trackRef = useMemo(() => {
-        const remoteTrack = screenShareTracks.find(t => t.publication.isSubscribed && t.participant.identity !== room.localParticipant.identity)?.publication.track;
-        const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
-        return remoteTrack || localTrack;
-    }, [screenShareTracks, room.localParticipant.identity]);
-
     const videoEl = useRef<HTMLVideoElement>(null);
 
     React.useEffect(() => {
@@ -100,3 +96,5 @@ export function ScreenShareView() {
         </div>
     );
 }
+
+    

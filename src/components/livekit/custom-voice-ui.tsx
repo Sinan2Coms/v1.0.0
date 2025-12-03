@@ -17,7 +17,9 @@ interface CustomVoiceUIProps {
 export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
-  const participants = useParticipants();
+  const remoteParticipants = useParticipants();
+  const allParticipants = [localParticipant, ...remoteParticipants];
+
   
   const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
@@ -26,17 +28,13 @@ export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
   }
 
   return (
-    <div className="flex flex-col h-full w-64 border-l bg-secondary/50 p-4">
+    <div className="flex flex-col h-full bg-secondary/50 p-4">
       <div className="flex-1 min-h-0">
         <h3 className="font-bold text-lg mb-2">{t.voiceConnected}</h3>
-        <ScrollArea className="flex-1 pr-2 h-[calc(100%-40px)]">
+        <ScrollArea className="flex-1 pr-2 h-[calc(100%-80px)]">
             <div className="space-y-4">
-                <ParticipantTile
-                    participant={localParticipant}
-                    isLocal={true}
-                />
-                {participants.map((p) => (
-                    <ParticipantTile key={p.sid} participant={p} />
+                {allParticipants.map((p) => (
+                    <ParticipantTile key={p.sid} participant={p} isLocal={p.isLocal} />
                 ))}
             </div>
         </ScrollArea>
@@ -73,3 +71,5 @@ export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
     </div>
   );
 }
+
+    

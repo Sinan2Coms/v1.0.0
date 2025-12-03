@@ -1,8 +1,9 @@
 
 'use client';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
+  useRoomContext,
   useTracks,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
@@ -11,31 +12,45 @@ import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
 import { CustomVoiceUI } from './custom-voice-ui';
 import { RoomOptions, Track } from 'livekit-client';
+import { ScreenShareView } from './screen-share-view';
 
 interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
-  onScreenShareChange: (isActive: boolean) => void;
   t: typeof translations['en'];
 }
 
-const InnerLiveKitRoom = ({ t, onScreenShareChange }: { t: typeof translations['en'], onScreenShareChange: (isActive: boolean) => void }) => {
+const InnerLiveKitRoom = ({ t }: { t: typeof translations['en'] }) => {
   const screenShareTracks = useTracks([Track.Source.ScreenShare]);
   const isScreenShareEnabled = screenShareTracks.length > 0;
 
-  useEffect(() => {
-    onScreenShareChange(isScreenShareEnabled);
-  }, [isScreenShareEnabled, onScreenShareChange]);
+  const trackRef = useMemo(() => {
+    const remoteTrack = screenShareTracks.find(t => t.publication.isSubscribed && !t.participant.isLocal)?.publication.track;
+    const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
+    return remoteTrack || localTrack;
+  }, [screenShareTracks]);
 
-  return <CustomVoiceUI t={t} />;
+  if (isScreenShareEnabled && trackRef) {
+    return (
+      <div className="flex-1 flex flex-col">
+        <ScreenShareView trackRef={trackRef} />
+        <CustomVoiceUI t={t} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-64 border-l bg-secondary/50">
+        <CustomVoiceUI t={t} />
+    </div>
+  );
 }
 
 export default function LiveKitRoom({
   user,
   roomName,
   onLeave,
-  onScreenShareChange,
   t,
 }: LiveKitRoomProps) {
   const [token, setToken] = useState('');
@@ -86,12 +101,13 @@ export default function LiveKitRoom({
       token={token}
       serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL}
       data-lk-theme="default"
-      style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
       onDisconnected={onLeave}
       connectOptions={roomOptions}
       options={roomOptions}
     >
-        <InnerLiveKitRoom t={t} onScreenShareChange={onScreenShareChange} />
+        <InnerLiveKitRoom t={t} />
     </LiveKitRoomComponent>
   );
 }
+
+    
