@@ -4,10 +4,10 @@ import { useMemo, useRef, useEffect } from 'react';
 import { Room, Track } from 'livekit-client';
 import { RoomContext, useTracks } from '@livekit/components-react';
 
-export function ScreenShareView({ room }: { room: Room }) {
+export function ScreenShareView() {
   const videoEl = useRef<HTMLVideoElement>(null);
 
-  const screenShareTracks = useTracks([Track.Source.ScreenShare], { room });
+  const screenShareTracks = useTracks([Track.Source.ScreenShare]);
   
   const trackRef = useMemo(() => {
     return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
@@ -48,7 +48,7 @@ export default function ScreenShareViewWrapper(props: { room: Room | null }) {
     }
     return (
         <RoomContext.Provider value={props.room}>
-            <ScreenShareView room={props.room} />
+            <ScreenShareView />
         </RoomContext.Provider>
     );
 }
