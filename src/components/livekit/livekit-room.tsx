@@ -3,27 +3,46 @@
 import { useEffect, useState } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
+  useTracks,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
 import { CustomVoiceUI } from './custom-voice-ui';
-import { RoomOptions } from 'livekit-client';
+import { RoomOptions, Track } from 'livekit-client';
+import { ScreenShareView } from './screen-share-view';
 
 interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
-  onScreenShareChange: (isSharing: boolean) => void;
   t: typeof translations['en'];
+}
+
+function RoomContent({ onLeave, t }: Omit<LiveKitRoomProps, 'user' | 'roomName'> & { onLeave?: () => void }) {
+  const [isScreenShareEnabled, setIsScreenShareEnabled] = useState(false);
+  const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+
+  useEffect(() => {
+    setIsScreenShareEnabled(screenShareTracks.length > 0);
+  }, [screenShareTracks]);
+
+  const handleStopScreenShare = () => {
+    // This is handled by the toggle in CustomVoiceUI now
+  };
+  
+  if (isScreenShareEnabled) {
+    return <ScreenShareView onStop={handleStopScreenShare} />;
+  }
+
+  return <CustomVoiceUI onScreenShareChange={setIsScreenShareEnabled} t={t} />;
 }
 
 export default function LiveKitRoom({
   user,
   roomName,
   onLeave,
-  onScreenShareChange,
   t,
 }: LiveKitRoomProps) {
   const [token, setToken] = useState('');
@@ -78,7 +97,7 @@ export default function LiveKitRoom({
       connectOptions={roomOptions}
       options={roomOptions}
     >
-      <CustomVoiceUI onScreenShareChange={onScreenShareChange} t={t}/>
+      <RoomContent onLeave={onLeave} t={t} />
     </LiveKitRoomComponent>
   );
 }

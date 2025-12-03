@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks } from '@livekit/components-react';
+import { useTracks, useLocalParticipant, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -19,6 +19,7 @@ interface ScreenShareViewProps {
 
 export function ScreenShareView({ onStop }: ScreenShareViewProps) {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+    const { localParticipant } = useLocalParticipant();
     
     // Find the first remote screen share track, otherwise use the local one.
     const trackRef = React.useMemo(() => {
@@ -40,6 +41,13 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
             video.requestFullscreen();
         }
     }
+    
+    const handleStopViewing = () => {
+        if (trackRef?.source === Track.Source.ScreenShare && localParticipant.isScreenShareEnabled) {
+            localParticipant.setScreenShareEnabled(false);
+        }
+        onStop();
+    }
 
     if (!trackRef) {
         return (
@@ -48,7 +56,7 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
                  <Button
                     variant="secondary"
                     className="absolute top-4 right-4 z-10"
-                    onClick={onStop}
+                    onClick={handleStopViewing}
                 >
                     <X className="mr-2 h-4 w-4"/>
                     Close Viewer
@@ -81,10 +89,10 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
 
                 <Button
                     variant="secondary"
-                    onClick={onStop}
+                    onClick={handleStopViewing}
                 >
                     <X className="mr-2 h-4 w-4"/>
-                    Stop Viewing
+                    {localParticipant.isScreenShareEnabled ? 'Stop Sharing' : 'Stop Viewing'}
                 </Button>
             </div>
         </div>
