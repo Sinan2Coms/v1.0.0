@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.7',
+          date: 'July 2024',
+          changes: [
+            { type: 'update', description: 'The LiveKit voice and screen share panel is now a fixed, larger width for better usability.' },
+            { type: 'fix', description: 'Consolidated all screen share and participant view logic into a single component, finally resolving all context and rendering bugs.' },
+            { type: 'feature', description: 'When a screen share is active, it is now displayed in a large, primary view instead of being confined to the side panel.' },
+          ]
+        },
+        {
           version: '1.8.6',
           date: 'July 2024',
           changes: [
@@ -132,7 +141,8 @@ export const translations = {
         {
           version: '1.7.2',
           date: 'July 2024',
-          changes: [
+          changes:
+- [
             { type: 'feature', description: 'Added a "What\'s New" changelog to keep you updated on all the latest features and fixes.' },
             { type: 'update', description: 'Removed the "dev-team" channel from the default list.' },
           ]
@@ -248,6 +258,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.7',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'update', description: 'Daha iyi kullanılabilirlik için LiveKit ses ve ekran paylaşım paneli artık sabit, daha geniş bir genişliğe sahip.' },
+            { type: 'fix', description: 'Tüm ekran paylaşımı ve katılımcı görünümü mantığı tek bir bileşende birleştirilerek tüm bağlam ve oluşturma hataları nihayet çözüldü.' },
+            { type: 'feature', description: 'Bir ekran paylaşımı etkin olduğunda, artık yan panele sıkıştırılmak yerine geniş, birincil bir görünümde görüntüleniyor.' },
+          ]
+        },
         {
           version: '1.8.6',
           date: 'Temmuz 2024',
