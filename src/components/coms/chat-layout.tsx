@@ -25,7 +25,7 @@ import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import LiveKitRoom from '../livekit/livekit-room';
-import { ScreenShareView } from '../livekit/screen-share-view';
+import ScreenShareViewWrapper from '../livekit/screen-share-view';
 import { Room } from 'livekit-client';
 
 export default function ChatLayout() {
@@ -495,6 +495,11 @@ export default function ChatLayout() {
     setLivekitRoom(null);
   }
 
+  const handleScreenShareChange = (isSharing: boolean, room?: Room) => {
+      setIsScreenShareActive(isSharing);
+      setLivekitRoom(room || null);
+  }
+
   if (!currentUser) {
     return (
         <div className="flex h-screen w-screen items-center justify-center">
@@ -532,7 +537,7 @@ export default function ChatLayout() {
       <SidebarInset>
         <main className='flex flex-1 h-full'>
             {isScreenShareActive && livekitRoom ? (
-                <ScreenShareView room={livekitRoom} />
+                <ScreenShareViewWrapper room={livekitRoom} />
             ) : (
                 <ChatView
                     chat={selectedChat}
@@ -555,8 +560,7 @@ export default function ChatLayout() {
                     user={currentUser}
                     roomName={voiceChannel.id}
                     onLeave={handleLeaveVoice}
-                    onScreenShareChange={setIsScreenShareActive}
-                    onRoomConnect={setLivekitRoom}
+                    onScreenShareChange={handleScreenShareChange}
                     t={t}
                 />
             )}

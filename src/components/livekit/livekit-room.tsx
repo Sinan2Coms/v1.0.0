@@ -45,11 +45,9 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
 function InnerLiveKitRoom({
   t,
   onScreenShareChange,
-  onRoomConnect,
 }: {
   t: typeof translations['en'];
-  onScreenShareChange: (isSharing: boolean) => void;
-  onRoomConnect: (room: Room) => void;
+  onScreenShareChange: (isSharing: boolean, room?: Room) => void;
 }) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -59,15 +57,8 @@ function InnerLiveKitRoom({
   const { isMicrophoneEnabled, isScreenShareEnabled: isLocalScreenShareEnabled } = localParticipant;
 
   useEffect(() => {
-    onScreenShareChange(isScreenShareEnabledByAnyone);
-  }, [isScreenShareEnabledByAnyone, onScreenShareChange]);
-  
-  useEffect(() => {
-    if (room.state === ConnectionState.Connected) {
-      onRoomConnect(room);
-    }
-  }, [room, room.state, onRoomConnect]);
-
+    onScreenShareChange(isScreenShareEnabledByAnyone, room);
+  }, [isScreenShareEnabledByAnyone, onScreenShareChange, room]);
 
   const toggleScreenShare = () => {
       localParticipant.setScreenShareEnabled(!isLocalScreenShareEnabled);
@@ -83,7 +74,7 @@ function InnerLiveKitRoom({
   }
   
   return (
-      <div className="flex flex-col w-80 h-full border-l bg-secondary/30">
+      <div className="flex flex-col w-80 h-full border-l bg-secondary/30 flex-shrink-0">
           <div className="flex-1 flex flex-col min-h-0">
               <CustomVoiceUI t={t} />
           </div>
@@ -122,8 +113,7 @@ interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
-  onScreenShareChange: (isSharing: boolean) => void;
-  onRoomConnect: (room: Room) => void;
+  onScreenShareChange: (isSharing: boolean, room?: Room) => void;
   t: typeof translations['en'];
 }
 
