@@ -537,12 +537,14 @@ export default function ChatLayout() {
                 currentUserId={currentUser.uid}
             />
             {voiceChannel && (
-                 <LiveKitRoom
-                    user={currentUser}
-                    roomName={voiceChannel.id}
-                    onLeave={handleLeaveVoice}
-                    t={t}
-                />
+                 <div className="flex-shrink-0">
+                    <LiveKitRoom
+                        user={currentUser}
+                        roomName={voiceChannel.id}
+                        onLeave={handleLeaveVoice}
+                        t={t}
+                    />
+                </div>
             )}
         </main>
       </SidebarInset>

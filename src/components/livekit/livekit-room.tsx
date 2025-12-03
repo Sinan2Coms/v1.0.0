@@ -87,7 +87,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
 
     if (room.state !== ConnectionState.Connected) {
         return (
-            <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center h-full">
+            <div className="flex flex-col items-center justify-center h-full">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
                 <p className="mt-4 text-muted-foreground text-sm p-4 text-center">{t.joinVoice}...</p>
             </div>
@@ -95,7 +95,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
     }
     
     return (
-        <div className="flex flex-col w-64 h-full border-l bg-secondary/30">
+        <div className="flex flex-col w-80 h-full border-l bg-secondary/30">
             <div className="flex-1 flex flex-col min-h-0">
                 {isScreenShareEnabled ? <ScreenShareView /> : <CustomVoiceUI t={t} />}
             </div>
@@ -173,7 +173,7 @@ export default function LiveKitRoom({
 
   if (token === '') {
     return (
-        <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center h-full">
+        <div className="flex flex-col w-80 border-l bg-secondary/50 items-center justify-center h-full">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
             <p className="mt-4 text-muted-foreground text-sm p-4 text-center">{t.joinVoice}...</p>
         </div>
@@ -198,7 +198,7 @@ export default function LiveKitRoom({
       onDisconnected={onLeave}
       connectOptions={{...roomOptions, metadata: JSON.stringify({ displayName: user.displayName, photoURL: user.photoURL })}}
       options={roomOptions}
-      className='flex'
+      className='flex h-full'
     >
         <InnerLiveKitRoom t={t} />
     </LiveKitRoomComponent>
