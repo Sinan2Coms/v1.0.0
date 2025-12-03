@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks } from '@livekit/components-react';
+import { useLocalParticipant, useTracks } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -17,18 +17,20 @@ interface ScreenShareViewProps {
 }
 
 export function ScreenShareView({ onStop }: ScreenShareViewProps) {
+    const { localParticipant } = useLocalParticipant();
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+    
+    // Find the first remote screen share track
+    const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
+    
+    // Find the local screen share track
+    const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
 
-    const track = screenShareTracks.find(t => t.participant.isLocal === false)?.publication.track;
-    const localScreenShareTrack = useTracks([Track.Source.ScreenShare], { participant: useTracks.localParticipant })[0]?.publication.track;
+    const track = remoteTrack || localTrack;
 
     const videoRef = (el: HTMLVideoElement | null) => {
-        if (el) {
-            if (track) {
-                 track.attach(el);
-            } else if (localScreenShareTrack) {
-                localScreenShareTrack.attach(el);
-            }
+        if (el && track) {
+            track.attach(el);
         }
     }
     
@@ -39,7 +41,7 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
         }
     }
 
-    if (!track && !localScreenShareTrack) {
+    if (!track) {
         return (
              <div className="relative flex-1 bg-black/80 flex items-center justify-center p-4">
                 <p className="text-muted-foreground text-center">Waiting for screen share...</p>
