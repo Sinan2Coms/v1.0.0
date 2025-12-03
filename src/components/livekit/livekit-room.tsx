@@ -1,25 +1,58 @@
 
 'use client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
   useRoomContext,
   useTracks,
   useLocalParticipant,
-  useParticipants,
-  RoomContext
+  useParticipants
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
-import { RoomOptions, Track, ConnectionState, Room } from 'livekit-client';
+import { RoomOptions, Track, ConnectionState } from 'livekit-client';
 import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 import { ParticipantTile } from './participant-tile';
+
+function ScreenShareView() {
+    const videoEl = useRef<HTMLVideoElement>(null);
+
+    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+    
+    const trackRef = useMemo(() => {
+        return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
+    }, [screenShareTracks]);
+
+    useEffect(() => {
+        const el = videoEl.current;
+        if (el && trackRef) {
+        trackRef.attach(el);
+        return () => {
+            trackRef.detach(el);
+        };
+        }
+    }, [trackRef]);
+
+    if (!trackRef) {
+        return (
+        <div className="flex-1 h-full flex items-center justify-center bg-black/90 p-4">
+            <p className="text-white">Connecting to screen share...</p>
+        </div>
+        );
+    }
+
+    return (
+        <div className="flex-1 h-full flex items-center justify-center p-4 bg-black/90">
+        <video ref={videoEl} className="w-full h-full object-contain" />
+        </div>
+    );
+}
 
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
@@ -43,11 +76,9 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
 }
 
 function InnerLiveKitRoom({
-  t,
-  onScreenShareChange,
+  t
 }: {
   t: typeof translations['en'];
-  onScreenShareChange: (isSharing: boolean, room?: Room) => void;
 }) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
@@ -55,10 +86,6 @@ function InnerLiveKitRoom({
   const isScreenShareEnabledByAnyone = screenShareTracks.length > 0;
   
   const { isMicrophoneEnabled, isScreenShareEnabled: isLocalScreenShareEnabled } = localParticipant;
-
-  useEffect(() => {
-    onScreenShareChange(isScreenShareEnabledByAnyone, room);
-  }, [isScreenShareEnabledByAnyone, onScreenShareChange, room]);
 
   const toggleScreenShare = () => {
       localParticipant.setScreenShareEnabled(!isLocalScreenShareEnabled);
@@ -74,9 +101,9 @@ function InnerLiveKitRoom({
   }
   
   return (
-      <div className="flex flex-col w-80 h-full border-l bg-secondary/30 flex-shrink-0">
+      <div className="flex flex-col w-full h-full border-l bg-secondary/30 flex-shrink-0">
           <div className="flex-1 flex flex-col min-h-0">
-              <CustomVoiceUI t={t} />
+              {isScreenShareEnabledByAnyone ? <ScreenShareView /> : <CustomVoiceUI t={t} />}
           </div>
           <Separator />
           <div className="flex justify-around items-center p-2 bg-secondary/50">
@@ -113,7 +140,6 @@ interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
-  onScreenShareChange: (isSharing: boolean, room?: Room) => void;
   t: typeof translations['en'];
 }
 
@@ -179,7 +205,7 @@ export default function LiveKitRoom({
       onDisconnected={onLeave}
       connectOptions={{...roomOptions, metadata: JSON.stringify({ displayName: user.displayName, photoURL: user.photoURL })}}
       options={roomOptions}
-      className='flex-shrink-0'
+      className='flex-shrink-0 w-80'
     >
         <InnerLiveKitRoom t={t} {...props} />
     </LiveKitRoomComponent>
