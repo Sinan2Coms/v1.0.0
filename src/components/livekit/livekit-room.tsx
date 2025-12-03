@@ -1,10 +1,12 @@
 
 'use client';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
   useRoomContext,
   useTracks,
+  useLocalParticipant,
+  useParticipants
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -77,7 +79,7 @@ function ScreenShareView() {
 
     return (
         <div className="relative flex-1 bg-background flex items-center justify-center p-4">
-             <video ref={videoEl} width="100%" height="100%" style={{ objectFit: 'contain' }} />
+             <video ref={videoEl} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             <div className='absolute top-4 right-4 z-10 flex gap-2'>
                 <TooltipProvider>
                     <Tooltip>
@@ -140,6 +142,11 @@ export default function LiveKitRoom({
 
   useEffect(() => {
     let token = '';
+    const userMetadata = JSON.stringify({
+        displayName: user.displayName,
+        photoURL: user.photoURL,
+    });
+
     (async () => {
       try {
         const resp = await fetch(
@@ -157,7 +164,7 @@ export default function LiveKitRoom({
         })
       }
     })();
-  }, [roomName, user.displayName, t, toast]);
+  }, [roomName, user.displayName, user.photoURL, t, toast]);
 
   if (token === '') {
     return (
