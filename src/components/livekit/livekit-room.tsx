@@ -105,7 +105,8 @@ function InnerLiveKitRoom({ onScreenShareChange, t }: { onScreenShareChange: (is
     }, [screenShareParticipant, participants, localParticipant]);
     
     const filmstripParticipants = allParticipants.filter(p => p !== mainParticipant);
-    const mainTrackSource = mainParticipant?.isScreenShareEnabled ? Track.Source.ScreenShare : Track.Source.Camera;
+
+    const mainTrackSource = (mainParticipant && mainParticipant === screenShareParticipant) ? Track.Source.ScreenShare : Track.Source.Camera;
 
     const handleTileDoubleClick = (participant: Participant) => {
         setMainParticipant(participant);
@@ -127,24 +128,26 @@ function InnerLiveKitRoom({ onScreenShareChange, t }: { onScreenShareChange: (is
     }
 
     return (
-        <div className="flex flex-col flex-1 h-full bg-background border-l">
+        <div className="flex flex-col flex-1 h-full bg-background">
             {/* Main View */}
             <div className="flex-1 flex items-center justify-center p-2 bg-black/80">
                 {mainParticipant && <ParticipantView participant={mainParticipant} trackSource={mainTrackSource} />}
             </div>
             
             {/* Filmstrip View */}
-            <div className={cn("flex items-center justify-center gap-2 p-2 bg-secondary/30", filmstripParticipants.length > 0 ? "h-32" : "h-0 p-0")}>
-                {filmstripParticipants.map(p => (
-                   <div key={p.sid} className="h-full">
-                     <ParticipantView
-                        participant={p}
-                        trackSource={p.isScreenShareEnabled ? Track.Source.ScreenShare : Track.Source.Camera}
-                        onDoubleClick={() => handleTileDoubleClick(p)}
-                    />
-                   </div>
-                ))}
-            </div>
+            {filmstripParticipants.length > 0 && (
+                <div className={cn("flex items-center justify-center gap-2 p-2 bg-secondary/30 h-32")}>
+                    {filmstripParticipants.map(p => (
+                       <div key={p.sid} className="h-full">
+                         <ParticipantView
+                            participant={p}
+                            trackSource={p === screenShareParticipant ? Track.Source.ScreenShare : Track.Source.Camera}
+                            onDoubleClick={() => handleTileDoubleClick(p)}
+                        />
+                       </div>
+                    ))}
+                </div>
+            )}
 
             <Separator />
             
@@ -225,7 +228,7 @@ export default function LiveKitRoom({
 
   if (token === '') {
     return (
-        <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center">
+        <div className="flex flex-col flex-1 border-l bg-secondary/50 items-center justify-center">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
             <p className="mt-4 text-muted-foreground text-sm p-4 text-center">{t.joinVoice}...</p>
         </div>
@@ -250,6 +253,7 @@ export default function LiveKitRoom({
       onDisconnected={onLeave}
       connectOptions={{...roomOptions, metadata: JSON.stringify({ displayName: user.displayName, photoURL: user.photoURL })}}
       options={roomOptions}
+      className='flex-1'
     >
         <InnerLiveKitRoom onScreenShareChange={onScreenShareChange} t={t} />
     </LiveKitRoomComponent>
