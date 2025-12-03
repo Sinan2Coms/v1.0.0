@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks, useLocalParticipant, useRoomContext } from '@livekit/components-react';
+import { useTracks, useRoomContext } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
@@ -18,8 +18,10 @@ export function ScreenShareView() {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     
     const trackRef = useMemo(() => {
-        return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
-    }, [screenShareTracks]);
+        const remoteTrack = screenShareTracks.find(t => t.publication.isSubscribed && t.participant.identity !== room.localParticipant.identity)?.publication.track;
+        const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
+        return remoteTrack || localTrack;
+    }, [screenShareTracks, room.localParticipant.identity]);
 
     const videoEl = useRef<HTMLVideoElement>(null);
 
@@ -51,20 +53,22 @@ export function ScreenShareView() {
         return (
              <div className="relative flex-1 bg-black/80 flex items-center justify-center p-4">
                 <p className="text-muted-foreground text-center">Waiting for screen share...</p>
-                 <Button
-                    variant="secondary"
-                    className="absolute top-4 right-4 z-10"
-                    onClick={handleStopSharing}
-                >
-                    <X className="mr-2 h-4 w-4"/>
-                    Stop Sharing
-                </Button>
+                 {room.localParticipant.isScreenShareEnabled && (
+                    <Button
+                        variant="secondary"
+                        className="absolute top-4 right-4 z-10"
+                        onClick={handleStopSharing}
+                    >
+                        <X className="mr-2 h-4 w-4"/>
+                        Stop Sharing
+                    </Button>
+                )}
             </div>
         )
     }
 
     return (
-        <div className="relative flex-1 bg-background flex items-center justify-center">
+        <div className="relative flex-1 bg-background flex items-center justify-center p-4">
              <video ref={videoEl} width="100%" height="100%" style={{ objectFit: 'contain' }} />
             <div className='absolute top-4 right-4 z-10 flex gap-2'>
                 <TooltipProvider>
@@ -85,7 +89,7 @@ export function ScreenShareView() {
                 </TooltipProvider>
                 {room.localParticipant.isScreenShareEnabled &&
                     <Button
-                        variant="secondary"
+                        variant="destructive"
                         onClick={handleStopSharing}
                     >
                         <X className="mr-2 h-4 w-4"/>
