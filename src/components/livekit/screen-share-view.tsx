@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useTracks, useLocalParticipant, useRoomContext } from '@livekit/components-react';
+import { useTracks, useLocalParticipant } from '@livekit/components-react';
 import { Track } from 'livekit-client';
 import { Maximize, X } from 'lucide-react';
 import { Button } from '../ui/button';
