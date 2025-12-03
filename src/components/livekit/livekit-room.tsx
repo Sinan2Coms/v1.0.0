@@ -6,7 +6,6 @@ import {
   useRoomContext,
   useTracks,
   useLocalParticipant,
-  useParticipants,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -19,27 +18,6 @@ import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 import { ParticipantTile } from './participant-tile';
-
-function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
-    const room = useRoomContext();
-    const allParticipants = useParticipants({ includeLocal: true });
-
-    return (
-        <div className="flex flex-col h-full">
-            <header className="p-4">
-                <h2 className="font-semibold">{t.voiceConnected}</h2>
-                <p className="text-sm text-muted-foreground">{room.name}</p>
-            </header>
-            <ScrollArea className="flex-1 px-4">
-                <div className="space-y-4">
-                    {allParticipants.map((p) => (
-                        <ParticipantTile key={p.sid} participant={p} isLocal={p.isLocal} />
-                    ))}
-                </div>
-            </ScrollArea>
-        </div>
-    );
-}
 
 function ScreenShareView() {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
@@ -71,6 +49,27 @@ function ScreenShareView() {
            <video ref={videoEl} className='w-full h-full object-contain' />
         </div>
     )
+}
+
+function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
+    const room = useRoomContext();
+    const allParticipants = useParticipants({ includeLocal: true });
+
+    return (
+        <div className="flex flex-col h-full">
+            <header className="p-4">
+                <h2 className="font-semibold">{t.voiceConnected}</h2>
+                <p className="text-sm text-muted-foreground">{room.name}</p>
+            </header>
+            <ScrollArea className="flex-1 px-4">
+                <div className="space-y-4">
+                    {allParticipants.map((p) => (
+                        <ParticipantTile key={p.sid} participant={p} isLocal={p.isLocal} />
+                    ))}
+                </div>
+            </ScrollArea>
+        </div>
+    );
 }
 
 function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
@@ -147,20 +146,16 @@ export default function LiveKitRoom({
   const { toast } = useToast();
 
   useEffect(() => {
-    let token = '';
-    const userMetadata = JSON.stringify({
-        displayName: user.displayName,
-        photoURL: user.photoURL,
-    });
-
     (async () => {
       try {
         const resp = await fetch(
           `/api/livekit?room=${roomName}&username=${user.displayName}`
         );
+        if (!resp.ok) {
+            throw new Error('Failed to fetch token');
+        }
         const data = await resp.json();
-        token = data.token;
-        setToken(token);
+        setToken(data.token);
       } catch (e) {
         console.error(e);
         toast({
@@ -168,9 +163,12 @@ export default function LiveKitRoom({
             description: t.featureUnderConstructionDesc,
             variant: "destructive"
         })
+        if (onLeave) {
+            onLeave();
+        }
       }
     })();
-  }, [roomName, user.displayName, user.photoURL, t, toast]);
+  }, [roomName, user.displayName, user.photoURL, t, toast, onLeave]);
 
   if (token === '') {
     return (
@@ -191,7 +189,7 @@ export default function LiveKitRoom({
 
   return (
     <LiveKitRoomComponent
-      video={true}
+      video={false}
       audio={true}
       token={token}
       serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL}
