@@ -7,59 +7,22 @@ import {
   useTracks,
   useLocalParticipant,
   useParticipants,
-  useIsSpeaking,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
-import { RoomOptions, Track, Participant, ConnectionState } from 'livekit-client';
-import { Maximize, X, Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff, Volume2 } from 'lucide-react';
+import { RoomOptions, Track, ConnectionState } from 'livekit-client';
+import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from '@/lib/utils';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 import { ParticipantTile } from './participant-tile';
 
-
-function ScreenShareView() {
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    
-    const trackRef = useMemo(() => {
-        return screenShareTracks.find(t => t.publication.isSubscribed)?.publication.track;
-    }, [screenShareTracks]);
-
-    const videoEl = useRef<HTMLVideoElement>(null);
-
-    React.useEffect(() => {
-        const el = videoEl.current;
-        if (el && trackRef) {
-            trackRef.attach(el);
-        }
-        return () => {
-            if (el && trackRef) {
-                trackRef.detach(el);
-            }
-        }
-    }, [trackRef]);
-    
-    return (
-        <div className="flex-1 flex items-center justify-center p-2 bg-black/80 h-full w-full">
-           <video ref={videoEl} className='w-full h-full object-contain' />
-        </div>
-    )
-}
-
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
-    const allParticipants = useParticipants();
+    const allParticipants = useParticipants(); // Includes local participant
 
     return (
         <div className="flex flex-col h-full">
@@ -78,12 +41,16 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     );
 }
 
-function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
+
+function InnerLiveKitRoom({ onScreenShareChange, t }: { onScreenShareChange: (isActive: boolean) => void; t: typeof translations['en'] }) {
     const room = useRoomContext();
     const { localParticipant } = useLocalParticipant();
-    
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    const isScreenShareActive = screenShareTracks.length > 0;
+    const isScreenShareEnabledByAnyone = screenShareTracks.length > 0;
+    
+    useEffect(() => {
+        onScreenShareChange(isScreenShareEnabledByAnyone);
+    }, [isScreenShareEnabledByAnyone, onScreenShareChange]);
 
     const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
@@ -93,7 +60,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
 
     if (room.state !== ConnectionState.Connected) {
         return (
-            <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center">
+            <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center h-full">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
                 <p className="mt-4 text-muted-foreground text-sm p-4 text-center">{t.joinVoice}...</p>
             </div>
@@ -103,7 +70,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
     return (
         <div className="flex flex-col w-64 h-full border-l bg-secondary/30">
             <div className="flex-1 flex flex-col min-h-0">
-               {isScreenShareActive ? <ScreenShareView /> : <CustomVoiceUI t={t} />}
+               <CustomVoiceUI t={t} />
             </div>
             <Separator />
             <div className="flex justify-around items-center p-2 bg-secondary/50">
@@ -140,6 +107,7 @@ interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
+  onScreenShareChange: (isActive: boolean) => void;
   t: typeof translations['en'];
 }
 
@@ -147,6 +115,7 @@ export default function LiveKitRoom({
   user,
   roomName,
   onLeave,
+  onScreenShareChange,
   t,
 }: LiveKitRoomProps) {
   const [token, setToken] = useState('');
@@ -180,7 +149,7 @@ export default function LiveKitRoom({
 
   if (token === '') {
     return (
-        <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center">
+        <div className="flex flex-col w-64 border-l bg-secondary/50 items-center justify-center h-full">
             <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
             <p className="mt-4 text-muted-foreground text-sm p-4 text-center">{t.joinVoice}...</p>
         </div>
@@ -207,7 +176,7 @@ export default function LiveKitRoom({
       options={roomOptions}
       className='flex'
     >
-        <InnerLiveKitRoom t={t} />
+        <InnerLiveKitRoom onScreenShareChange={onScreenShareChange} t={t} />
     </LiveKitRoomComponent>
   );
 }
