@@ -34,7 +34,7 @@ export function CustomVoiceUI({ t }: CustomVoiceUIProps) {
         <ScrollArea className="flex-1 pr-2 h-[calc(100%-80px)]">
             <div className="space-y-4">
                 {allParticipants.map((p) => (
-                    <ParticipantTile key={p.identity} participant={p} isLocal={p.isLocal} />
+                    <ParticipantTile key={p.sid} participant={p} isLocal={p.isLocal} />
                 ))}
             </div>
         </ScrollArea>

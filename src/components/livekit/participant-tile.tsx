@@ -23,7 +23,7 @@ export function ParticipantTile({ participant, isLocal = false }: ParticipantTil
   const isMuted = participant.isMicrophoneMuted;
 
   return (
-    <div className="flex items-center gap-3 group">
+    <div className="flex items-center gap-3 group" key={participant.sid}>
         <div className="relative">
             <Avatar className={cn("h-10 w-10 border-2", isSpeaking ? "border-green-500" : "border-transparent", "transition-all duration-100")}>
                 <AvatarImage src={photoURL} alt={displayName} />
