@@ -58,7 +58,7 @@ function ParticipantView({ participant, trackSource, onDoubleClick }: Participan
         <div 
             onDoubleClick={onDoubleClick}
             className={cn(
-                "relative flex items-center justify-center bg-secondary rounded-lg overflow-hidden h-full w-full aspect-video",
+                "relative flex items-center justify-center bg-secondary rounded-lg overflow-hidden h-full w-full",
                 isSpeaking && trackSource !== Track.Source.ScreenShare && "ring-2 ring-green-500",
                 onDoubleClick && "cursor-pointer"
             )}
@@ -78,15 +78,20 @@ function ParticipantView({ participant, trackSource, onDoubleClick }: Participan
     )
 }
 
-function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
+function InnerLiveKitRoom({ onScreenShareChange, t }: { onScreenShareChange: (isActive: boolean) => void, t: typeof translations['en'] }) {
     const room = useRoomContext();
     const { localParticipant } = useLocalParticipant();
     const participants = useParticipants();
 
     const allParticipants = [localParticipant, ...participants];
     
-    const screenShareTrack = useTracks([Track.Source.ScreenShare])[0];
-    const screenShareParticipant = screenShareTrack?.participant;
+    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+    const isScreenShareActive = screenShareTracks.length > 0;
+    const screenShareParticipant = screenShareTracks[0]?.participant;
+
+    useEffect(() => {
+        onScreenShareChange(isScreenShareActive);
+    }, [isScreenShareActive, onScreenShareChange]);
 
     const [mainParticipant, setMainParticipant] = useState<Participant | undefined>(screenShareParticipant || participants[0] || localParticipant);
 
@@ -129,7 +134,7 @@ function InnerLiveKitRoom({ t }: { t: typeof translations['en'] }) {
             </div>
             
             {/* Filmstrip View */}
-            <div className="h-32 flex items-center justify-center gap-2 p-2 bg-secondary/30">
+            <div className={cn("flex items-center justify-center gap-2 p-2 bg-secondary/30", filmstripParticipants.length > 0 ? "h-32" : "h-0 p-0")}>
                 {filmstripParticipants.map(p => (
                    <div key={p.sid} className="h-full">
                      <ParticipantView
@@ -178,6 +183,7 @@ interface LiveKitRoomProps {
   user: User;
   roomName: string;
   onLeave?: () => void;
+  onScreenShareChange: (isActive: boolean) => void;
   t: typeof translations['en'];
 }
 
@@ -185,6 +191,7 @@ export default function LiveKitRoom({
   user,
   roomName,
   onLeave,
+  onScreenShareChange,
   t,
 }: LiveKitRoomProps) {
   const [token, setToken] = useState('');
@@ -244,7 +251,7 @@ export default function LiveKitRoom({
       connectOptions={{...roomOptions, metadata: JSON.stringify({ displayName: user.displayName, photoURL: user.photoURL })}}
       options={roomOptions}
     >
-        <InnerLiveKitRoom t={t} />
+        <InnerLiveKitRoom onScreenShareChange={onScreenShareChange} t={t} />
     </LiveKitRoomComponent>
   );
 }

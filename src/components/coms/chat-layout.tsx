@@ -49,6 +49,7 @@ export default function ChatLayout() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [voiceChannel, setVoiceChannel] = useState<Channel | null>(null);
+  const [isScreenShareActive, setIsScreenShareActive] = useState(false);
 
   useEffect(() => {
     if (!firestore || !authUser) return;
@@ -477,10 +478,16 @@ export default function ChatLayout() {
   const handleJoinVoice = (channel: Channel) => {
     if (voiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
+        setIsScreenShareActive(false);
     } else {
         setVoiceChannel(channel);
     }
   };
+
+  const handleLeaveVoice = () => {
+    setVoiceChannel(null);
+    setIsScreenShareActive(false);
+  }
 
   if (!currentUser) {
     return (
@@ -518,11 +525,12 @@ export default function ChatLayout() {
       </Sidebar>
       <SidebarInset>
         <main className='flex flex-1 h-full'>
-            {voiceChannel ? (
-                <LiveKitRoom
+            {isScreenShareActive ? (
+                 <LiveKitRoom
                     user={currentUser}
-                    roomName={voiceChannel.id}
-                    onLeave={() => setVoiceChannel(null)}
+                    roomName={voiceChannel!.id}
+                    onLeave={handleLeaveVoice}
+                    onScreenShareChange={setIsScreenShareActive}
                     t={t}
                 />
             ) : (
@@ -539,6 +547,15 @@ export default function ChatLayout() {
                     onDeleteMessage={handleDeleteMessage}
                     allUsers={[currentUser, ...users]}
                     currentUserId={currentUser.uid}
+                />
+            )}
+            {voiceChannel && !isScreenShareActive && (
+                 <LiveKitRoom
+                    user={currentUser}
+                    roomName={voiceChannel.id}
+                    onLeave={handleLeaveVoice}
+                    onScreenShareChange={setIsScreenShareActive}
+                    t={t}
                 />
             )}
         </main>
