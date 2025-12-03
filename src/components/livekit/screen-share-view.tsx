@@ -11,7 +11,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 
 interface ScreenShareViewProps {
     onStop: () => void;
@@ -22,28 +22,33 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
     const { localParticipant } = useLocalParticipant();
     
     // Find the first remote screen share track, otherwise use the local one.
-    const trackRef = React.useMemo(() => {
+    const trackRef = useMemo(() => {
         const remoteTrack = screenShareTracks.find(t => !t.participant.isLocal)?.publication.track;
         const localTrack = screenShareTracks.find(t => t.participant.isLocal)?.publication.track;
         return remoteTrack || localTrack;
     }, [screenShareTracks]);
 
+    const videoEl = useRef<HTMLVideoElement>(null);
 
-    const videoRef = (el: HTMLVideoElement | null) => {
-        if (el && trackRef) {
-            trackRef.attach(el);
+    React.useEffect(() => {
+        if (videoEl.current && trackRef) {
+            trackRef.attach(videoEl.current);
         }
-    }
+        return () => {
+            if (trackRef) {
+                trackRef.detach();
+            }
+        }
+    }, [trackRef]);
     
     const handleFullscreen = () => {
-        const video = document.querySelector('video');
-        if (video?.requestFullscreen) {
-            video.requestFullscreen();
+        if (videoEl.current?.requestFullscreen) {
+            videoEl.current.requestFullscreen();
         }
     }
     
     const handleStopViewing = () => {
-        if (trackRef?.source === Track.Source.ScreenShare && localParticipant.isScreenShareEnabled) {
+        if (localParticipant?.isScreenShareEnabled) {
             localParticipant.setScreenShareEnabled(false);
         }
         onStop();
@@ -65,10 +70,9 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
         )
     }
 
-
     return (
         <div className="relative flex-1 bg-black/80 flex items-center justify-center">
-             <video ref={videoRef} autoPlay style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+             <video ref={videoEl} autoPlay style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             <div className='absolute top-4 right-4 z-10 flex gap-2'>
                 <TooltipProvider>
                     <Tooltip>
@@ -98,3 +102,5 @@ export function ScreenShareView({ onStop }: ScreenShareViewProps) {
         </div>
     );
 }
+
+    
