@@ -1,14 +1,13 @@
 
 'use client';
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   LiveKitRoom as LiveKitRoomComponent,
   useRoomContext,
   useTracks,
   useLocalParticipant,
-  useParticipants,
-  RoomContext,
   ParticipantTile,
+  AudioTrack,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -22,7 +21,7 @@ import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
 
 function ScreenShareView() {
-    const videoEl = useRef<HTMLVideoElement>(null);
+    const videoEl = React.useRef<HTMLVideoElement>(null);
 
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     
@@ -57,7 +56,9 @@ function ScreenShareView() {
 
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
-    const allParticipants = useParticipants({ includeLocal: true });
+    const remoteParticipants = useTracks([Track.Source.Microphone])
+        .map(ref => ref.participant)
+        .filter(p => !p.isLocal);
 
     return (
         <div className="flex flex-col h-full">
@@ -67,7 +68,8 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
             </header>
             <ScrollArea className="flex-1 px-4">
                 <div className="grid grid-cols-1 gap-4">
-                    {allParticipants.map((p) => (
+                    <ParticipantTile key={room.localParticipant.sid} participant={room.localParticipant} />
+                    {remoteParticipants.map((p) => (
                         <ParticipantTile key={p.sid} participant={p} />
                     ))}
                 </div>
