@@ -8,12 +8,13 @@ import {
   useLocalParticipant,
   ParticipantTile,
   AudioTrack,
+  useParticipants,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { translations } from '@/lib/translations';
 import '@livekit/components-styles';
-import { RoomOptions, Track, ConnectionState } from 'livekit-client';
+import { RoomOptions, Track, ConnectionState, RemoteParticipant } from 'livekit-client';
 import { Mic, MicOff, PhoneOff, ScreenShare, ScreenShareOff } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
@@ -56,9 +57,8 @@ function ScreenShareView() {
 
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
-    const remoteParticipants = useTracks([Track.Source.Microphone])
-        .map(ref => ref.participant)
-        .filter(p => !p.isLocal);
+    const { localParticipant } = useLocalParticipant();
+    const remoteParticipants = useParticipants();
 
     return (
         <div className="flex flex-col h-full">
@@ -68,15 +68,17 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
             </header>
             <ScrollArea className="flex-1 px-4">
                 <div className="grid grid-cols-1 gap-4">
-                    <ParticipantTile key={room.localParticipant.sid} participant={room.localParticipant} />
+                    <ParticipantTile key={localParticipant.sid} participant={localParticipant} />
                     {remoteParticipants.map((p) => (
                         <ParticipantTile key={p.sid} participant={p} />
                     ))}
+                    {remoteParticipants.map(p => <AudioTrack key={p.sid} participant={p} />)}
                 </div>
             </ScrollArea>
         </div>
     );
 }
+
 
 function InnerLiveKitRoom({
   t
