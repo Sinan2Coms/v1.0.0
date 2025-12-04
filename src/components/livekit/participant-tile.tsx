@@ -1,7 +1,7 @@
 
 'use client';
-import { Participant } from 'livekit-client';
-import { useIsSpeaking } from '@livekit/components-react';
+import { Participant, Track } from 'livekit-client';
+import { useIsSpeaking, AudioTrack } from '@livekit/components-react';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { cn } from '@/lib/utils';
 import { MicOff } from 'lucide-react';
@@ -24,6 +24,7 @@ export function ParticipantTile({ participant, isLocal = false }: ParticipantTil
 
   return (
     <div className="flex items-center gap-3 group" key={participant.sid}>
+        {!isLocal && <AudioTrack participant={participant} />}
         <div className="relative">
             <Avatar className={cn("h-10 w-10 border-2", isSpeaking ? "border-green-500" : "border-transparent", "transition-all duration-100")}>
                 <AvatarImage src={photoURL} alt={displayName} />
