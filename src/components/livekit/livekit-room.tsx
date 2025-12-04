@@ -6,7 +6,9 @@ import {
   useRoomContext,
   useTracks,
   useLocalParticipant,
-  useParticipants
+  useParticipants,
+  RoomContext,
+  ParticipantTile,
 } from '@livekit/components-react';
 import type { User } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -18,7 +20,6 @@ import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
-import { ParticipantTile } from './participant-tile';
 
 function ScreenShareView() {
     const videoEl = useRef<HTMLVideoElement>(null);
@@ -65,9 +66,9 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
                 <p className="text-sm text-muted-foreground">{room.name}</p>
             </header>
             <ScrollArea className="flex-1 px-4">
-                <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4">
                     {allParticipants.map((p) => (
-                        <ParticipantTile key={p.sid} participant={p} isLocal={p.isLocal} />
+                        <ParticipantTile key={p.sid} participant={p} />
                     ))}
                 </div>
             </ScrollArea>
