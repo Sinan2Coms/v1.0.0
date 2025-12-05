@@ -62,6 +62,7 @@ type UserListProps = {
   onOpenChangelog: () => void;
   onJoinVoice: (channel: Channel) => void;
   activeVoiceChannel: Channel | null;
+  allParticipants: Participant[];
   t: typeof translations['en'];
 };
 
@@ -99,6 +100,8 @@ function VoiceParticipant({ participant }: { participant: Participant }) {
 
 function VoiceChannelControls({ onLeave }: { onLeave: () => void; }) {
     const { localParticipant } = useLocalParticipant();
+    if (!localParticipant) return null;
+
     const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
 
     return (
@@ -139,7 +142,8 @@ export function UserList({
     currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
-    language, setLanguage, onOpenSettings, onOpenChangelog, onJoinVoice, activeVoiceChannel, t
+    language, setLanguage, onOpenSettings, onOpenChangelog, onJoinVoice, activeVoiceChannel,
+    allParticipants, t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
@@ -149,10 +153,6 @@ export function UserList({
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-
-  const { localParticipant } = useLocalParticipant();
-  const remoteParticipants = useParticipants();
-  const allParticipants = activeVoiceChannel ? [localParticipant, ...remoteParticipants] : [];
 
 
   const friendIds = currentUser.friends || [];
@@ -463,3 +463,5 @@ export function UserList({
     </>
   );
 }
+
+    

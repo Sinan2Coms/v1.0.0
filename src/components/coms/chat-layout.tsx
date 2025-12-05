@@ -26,8 +26,71 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useTracks } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { useLocalParticipant, useParticipants, useTracks } from '@livekit/components-react';
+import { Participant, Track } from 'livekit-client';
+
+function ChatWithLiveKitContext({
+    currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
+    onSendFriendRequest, onCancelFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest,
+    onRemoveFriend, onBlockUser, language, setLanguage, onOpenSettings, onOpenChangelog,
+    onJoinVoice, activeVoiceChannel, children, t
+} : {
+    currentUser: User;
+    onUpdateProfile: (name: string, avatarUrl: string) => void;
+    onUpdateStatus: (status: User['status']) => void;
+    onSelectChat: (chat: Chat) => void;
+    selectedChat: Chat | null;
+    users: User[];
+    channels: Channel[];
+    onSendFriendRequest: (user: User) => void;
+    onCancelFriendRequest: (user: User) => void;
+    onAcceptFriendRequest: (user: User) => void;
+    onDeclineFriendRequest: (user: User) => void;
+    onRemoveFriend: (user: User) => void;
+    onBlockUser: (user: User) => void;
+    language: string;
+    setLanguage: (lang: string) => void;
+    onOpenSettings: () => void;
+    onOpenChangelog: () => void;
+    onJoinVoice: (channel: Channel) => void;
+    activeVoiceChannel: Channel | null;
+    children: React.ReactNode;
+    t: typeof translations['en'];
+}) {
+    const { localParticipant } = useLocalParticipant();
+    const remoteParticipants = useParticipants();
+    const allParticipants = activeVoiceChannel ? [localParticipant, ...remoteParticipants] : [];
+    
+    return (
+         <Sidebar>
+            <UserList
+                currentUser={currentUser}
+                onUpdateProfile={onUpdateProfile}
+                onUpdateStatus={onUpdateStatus}
+                onSelectChat={onSelectChat}
+                selectedChat={selectedChat}
+                users={users}
+                channels={channels}
+                onSendFriendRequest={onSendFriendRequest}
+                onCancelFriendRequest={onCancelFriendRequest}
+                onAcceptFriendRequest={onAcceptFriendRequest}
+                onDeclineFriendRequest={onDeclineFriendRequest}
+                onRemoveFriend={onRemoveFriend}
+                onBlockUser={onBlockUser}
+                language={language}
+                setLanguage={setLanguage}
+                onOpenSettings={onOpenSettings}
+                onOpenChangelog={onOpenChangelog}
+                onJoinVoice={onJoinVoice}
+                activeVoiceChannel={activeVoiceChannel}
+                allParticipants={allParticipants}
+                t={t}
+                />
+            {children}
+        </Sidebar>
+    );
+}
+
 
 export default function ChatLayout() {
   const { toast } = useToast();
@@ -495,60 +558,71 @@ export default function ChatLayout() {
     );
   }
 
+  const userListProps = {
+    currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
+    onSendFriendRequest, onCancelFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest,
+    onRemoveFriend, onBlockUser, language, setLanguage, onOpenSettings, onOpenChangelog,
+    onJoinVoice, activeVoiceChannel, t
+  };
+
   return (
     <SidebarProvider>
-      {voiceChannel && (
-          <HeadlessLiveKit
-              user={currentUser}
-              roomName={voiceChannel.id}
-              onLeave={() => setVoiceChannel(null)}
-              t={t}
-          />
-      )}
-      <Sidebar>
-        <UserList
-          currentUser={currentUser}
-          onUpdateProfile={handleUpdateProfile}
-          onUpdateStatus={handleUpdateStatus}
-          onSelectChat={handleSelectChat}
-          selectedChat={selectedChat}
-          users={users}
-          channels={channels}
-          onSendFriendRequest={handleSendFriendRequest}
-          onCancelFriendRequest={handleCancelFriendRequest}
-          onAcceptFriendRequest={handleAcceptFriendRequest}
-          onDeclineFriendRequest={handleDeclineFriendRequest}
-          onRemoveFriend={handleRemoveFriend}
-          onBlockUser={handleBlockUser}
-          language={language}
-          setLanguage={setLanguage}
-          onOpenSettings={() => setIsSettingsOpen(true)}
-          onOpenChangelog={() => setIsChangelogOpen(true)}
-          onJoinVoice={handleJoinVoice}
-          activeVoiceChannel={voiceChannel}
+      {voiceChannel ? (
+        <HeadlessLiveKit
+          user={currentUser}
+          roomName={voiceChannel.id}
+          onLeave={() => setVoiceChannel(null)}
           t={t}
-        />
-      </Sidebar>
-      <SidebarInset>
-        <main className='flex flex-1 h-full'>
-            <ScreenShareWrapper>
-                <ChatView
-                    chat={selectedChat}
-                    messages={messages}
-                    onSendMessage={handleSendMessage}
-                    onTyping={handleTyping}
-                    typingUsers={typingUsers}
-                    onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                    isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                    t={t}
-                    onReaction={handleReaction}
-                    onDeleteMessage={handleDeleteMessage}
-                    allUsers={[currentUser, ...users]}
-                    currentUserId={currentUser.uid}
-                />
-            </ScreenShareWrapper>
-        </main>
-      </SidebarInset>
+        >
+            <ChatWithLiveKitContext {...userListProps} allParticipants={[]}>
+                <SidebarInset>
+                    <main className='flex flex-1 h-full'>
+                        <ScreenShareWrapper>
+                            <ChatView
+                                chat={selectedChat}
+                                messages={messages}
+                                onSendMessage={handleSendMessage}
+                                onTyping={handleTyping}
+                                typingUsers={typingUsers}
+                                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                                isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                                t={t}
+                                onReaction={handleReaction}
+                                onDeleteMessage={handleDeleteMessage}
+                                allUsers={[currentUser, ...users]}
+                                currentUserId={currentUser.uid}
+                            />
+                        </ScreenShareWrapper>
+                    </main>
+                </SidebarInset>
+            </ChatWithLiveKitContext>
+        </HeadlessLiveKit>
+      ) : (
+        <Sidebar>
+            <UserList {...userListProps} allParticipants={[]} />
+            <SidebarInset>
+                <main className='flex flex-1 h-full'>
+                    <ScreenShareWrapper>
+                        <ChatView
+                            chat={selectedChat}
+                            messages={messages}
+                            onSendMessage={handleSendMessage}
+                            onTyping={handleTyping}
+                            typingUsers={typingUsers}
+                            onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                            isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                            t={t}
+                            onReaction={handleReaction}
+                            onDeleteMessage={handleDeleteMessage}
+                            allUsers={[currentUser, ...users]}
+                            currentUserId={currentUser.uid}
+                        />
+                    </ScreenShareWrapper>
+                </main>
+            </SidebarInset>
+        </Sidebar>
+      )}
+      
       <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -590,3 +664,4 @@ function ScreenShareWrapper({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
 
+    
