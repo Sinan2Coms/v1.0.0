@@ -90,7 +90,7 @@ function ChatWithLiveKitContext({
                 t={t}
                 />
             <SidebarInset>
-                 <main className="flex-1 flex flex-col min-h-0">
+                <main className="flex-1 flex flex-col min-h-0">
                     {isScreenShareEnabled ? (
                         <div className="flex-1 flex flex-col min-h-0">
                             <div className="h-1/2 flex-shrink-0">
@@ -161,6 +161,7 @@ export default function ChatLayout() {
         const defaultChannels = [
             { id: 'general', name: 'general' },
             { id: 'random', name: 'random' },
+            { id: 'text-only', name: 'text-only' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
