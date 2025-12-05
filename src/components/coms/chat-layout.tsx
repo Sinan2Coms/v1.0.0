@@ -27,7 +27,7 @@ import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
 import { useParticipants, useTracks } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { Track, type Participant } from 'livekit-client';
 
 function ChatWithLiveKitContext({
     currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
@@ -60,6 +60,9 @@ function ChatWithLiveKitContext({
     const allParticipants = useParticipants({
         updateOnlyOn: [],
     }).filter(p => p.sid);
+
+    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
+    const isScreenShareEnabled = screenShareTracks.length > 0;
     
     return (
          <Sidebar>
@@ -86,7 +89,22 @@ function ChatWithLiveKitContext({
                 allParticipants={allParticipants}
                 t={t}
                 />
-            {children}
+            <SidebarInset>
+                <main className='flex flex-1 h-full'>
+                    {isScreenShareEnabled ? (
+                        <div className="flex flex-col h-full w-full">
+                            <div className="flex-1 min-h-0">
+                                <ScreenShareView />
+                            </div>
+                            <div className="flex-1 min-h-0">
+                                {children}
+                            </div>
+                        </div>
+                    ) : (
+                        children
+                    )}
+                </main>
+            </SidebarInset>
         </Sidebar>
     );
 }
@@ -596,13 +614,7 @@ export default function ChatLayout() {
           t={t}
         >
             <ChatWithLiveKitContext {...userListProps}>
-                <SidebarInset>
-                    <main className='flex flex-1 h-full'>
-                      <ScreenShareWrapper>
-                          {chatView}
-                      </ScreenShareWrapper>
-                    </main>
-                </SidebarInset>
+                {chatView}
             </ChatWithLiveKitContext>
         </HeadlessLiveKit>
       ) : (
@@ -643,25 +655,4 @@ export default function ChatLayout() {
       />
     </SidebarProvider>
   );
-}
-
-
-function ScreenShareWrapper({ children }: { children: React.ReactNode }) {
-    const screenShareTracks = useTracks([Track.Source.ScreenShare]);
-    const isScreenShareEnabled = screenShareTracks.length > 0;
-
-    if (isScreenShareEnabled) {
-        return (
-            <div className="flex flex-col h-full w-full">
-                <div className="flex-1 min-h-0">
-                    <ScreenShareView />
-                </div>
-                <div className="flex-1 min-h-0">
-                    {children}
-                </div>
-            </div>
-        );
-    }
-
-    return <>{children}</>;
 }
