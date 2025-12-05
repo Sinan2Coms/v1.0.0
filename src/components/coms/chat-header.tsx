@@ -46,7 +46,11 @@ export function ChatHeader({ chat, onBlockUser, isBlocked, t }: ChatHeaderProps)
   return (
     <header className="flex items-center gap-4 border-b p-4">
        <div className="md:hidden">
-         <SidebarTrigger />
+            <SidebarTrigger asChild>
+                <Button variant="ghost" size="icon">
+                    <SidebarTrigger />
+                </Button>
+            </SidebarTrigger>
        </div>
       {isUser ? (
         <Avatar className="h-10 w-10">
