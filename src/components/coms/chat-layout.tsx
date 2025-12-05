@@ -91,14 +91,20 @@ function ChatWithLiveKitContext({
                 />
             <SidebarInset>
                  <main className="flex-1 flex flex-col min-h-0">
-                    {isScreenShareEnabled && (
-                        <div className="h-1/2 flex-shrink-0">
-                            <ScreenShareView />
+                    {isScreenShareEnabled ? (
+                        <div className="flex-1 flex flex-col min-h-0">
+                            <div className="h-1/2 flex-shrink-0">
+                                <ScreenShareView />
+                            </div>
+                            <div className="flex-1 min-h-0">
+                               {children}
+                            </div>
                         </div>
+                    ) : (
+                       <div className="flex-1 flex min-h-0">
+                         {children}
+                       </div>
                     )}
-                    <div className="flex-1 min-h-0">
-                       {children}
-                    </div>
                 </main>
             </SidebarInset>
         </Sidebar>
@@ -617,7 +623,7 @@ export default function ChatLayout() {
         <Sidebar>
             <UserList {...userListProps} allParticipants={[]} />
             <SidebarInset>
-                <main className='flex flex-1 h-full'>
+                <main className='flex-1 flex min-h-0'>
                    {chatView}
                 </main>
             </SidebarInset>
@@ -652,8 +658,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
-    
-
-    
