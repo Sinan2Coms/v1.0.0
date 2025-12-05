@@ -5,7 +5,6 @@ import {
   LiveKitRoom as LiveKitRoomComponent,
   useRoomContext,
   useTracks,
-  ParticipantTile,
   AudioTrack,
   useLocalParticipant,
   useParticipants,
@@ -20,6 +19,7 @@ import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { Separator } from '../ui/separator';
 import { ScrollArea } from '../ui/scroll-area';
+import { ParticipantTile } from './participant-tile';
 
 function ScreenShareView() {
     const videoEl = React.useRef<HTMLVideoElement>(null);
@@ -57,10 +57,8 @@ function ScreenShareView() {
 
 function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
     const room = useRoomContext();
-    const trackRefs = useTracks(
-      [Track.Source.Microphone], 
-      { room: room }
-    );
+    const { localParticipant } = useLocalParticipant();
+    const remoteParticipants = useParticipants();
 
     return (
         <div className="flex flex-col h-full">
@@ -70,8 +68,9 @@ function CustomVoiceUI({ t }: { t: typeof translations['en'] }) {
             </header>
             <ScrollArea className="flex-1 px-4">
                 <div className="grid grid-cols-1 gap-4">
-                    {trackRefs.map((trackRef) => (
-                      <ParticipantTile key={trackRef.participant.sid} trackRef={trackRef} />
+                    <ParticipantTile key={localParticipant.sid} participant={localParticipant} isLocal={true} />
+                    {remoteParticipants.map((p) => (
+                        <ParticipantTile key={p.sid} participant={p} isLocal={false} />
                     ))}
                 </div>
             </ScrollArea>
