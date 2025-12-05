@@ -231,17 +231,23 @@ export function UserList({
           onClick={() => onSelectChat(user)}
           isActive={selectedChat?.id === user.uid}
           disabled={isBlocked}
+          className="h-auto py-2"
         >
-          <div className="relative">
-            <Avatar className="h-6 w-6">
-              <AvatarImage src={user.photoURL} alt={user.displayName} />
-              <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
-            </Avatar>
-            <Circle className={cn('absolute bottom-0 right-0 h-2.5 w-2.5 border-2 border-sidebar-background rounded-full', statusAppearance.color)} />
+          <div className="flex items-center gap-2">
+            <div className="relative flex-shrink-0">
+                <Avatar className="h-8 w-8">
+                <AvatarImage src={user.photoURL} alt={user.displayName} />
+                <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <Circle className={cn('absolute -bottom-0.5 -right-0.5 h-3 w-3 border-2 border-sidebar-background rounded-full', statusAppearance.color)} />
+            </div>
+            <span className="truncate flex-1">{user.displayName}</span>
           </div>
-          <span className="truncate">{user.displayName}</span>
-          {isRequestSent && <span className="text-xs text-muted-foreground ml-auto pr-2">{t.pending}</span>}
-          {isRequestReceived && <Mail className="h-4 w-4 text-accent ml-auto"/>}
+
+          <div className="ml-auto flex items-center gap-2">
+            {isRequestSent && <span className="text-xs text-muted-foreground">{t.pending}</span>}
+            {isRequestReceived && <Mail className="h-4 w-4 text-accent"/>}
+          </div>
         </SidebarMenuButton>
          <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -466,3 +472,6 @@ export function UserList({
 
     
 
+
+
+    
