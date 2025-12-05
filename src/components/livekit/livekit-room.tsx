@@ -40,15 +40,15 @@ export function ScreenShareView() {
 
     if (!trackRef) {
         return (
-        <div className="flex-1 h-full flex items-center justify-center bg-black/90 p-4">
+        <div className="w-full h-full flex items-center justify-center bg-black/90">
             <p className="text-white">Connecting to screen share...</p>
         </div>
         );
     }
 
     return (
-        <div className="flex-1 h-full flex items-center justify-center p-4 bg-black/90">
-        <video ref={videoEl} className="w-full h-full object-contain" />
+        <div className="w-full h-full flex items-center justify-center bg-black/90">
+            <video ref={videoEl} className="w-full h-full object-contain" />
         </div>
     );
 }

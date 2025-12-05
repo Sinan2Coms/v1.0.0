@@ -57,7 +57,9 @@ function ChatWithLiveKitContext({
     children: React.ReactNode;
     t: typeof translations['en'];
 }) {
-    const allParticipants = useParticipants().filter(p => p.sid);
+    const allParticipants = useParticipants({
+        updateOnlyOn: [],
+    }).filter(p => p.sid);
     
     return (
          <Sidebar>
@@ -649,14 +651,17 @@ function ScreenShareWrapper({ children }: { children: React.ReactNode }) {
     const isScreenShareEnabled = screenShareTracks.length > 0;
 
     if (isScreenShareEnabled) {
-        return <ScreenShareView />;
+        return (
+            <div className="flex flex-col h-full w-full">
+                <div className="flex-1 min-h-0">
+                    <ScreenShareView />
+                </div>
+                <div className="flex-1 min-h-0">
+                    {children}
+                </div>
+            </div>
+        );
     }
 
     return <>{children}</>;
 }
-
-    
-
-    
-
-    
