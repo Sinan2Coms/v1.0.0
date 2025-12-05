@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.9',
+          date: 'July 2024',
+          changes: [
+            { type: 'update', description: 'Major UI/UX overhaul for voice chat. Participants are now seamlessly integrated into the main sidebar for a cleaner experience.' },
+            { type: 'fix', description: 'Removed the disruptive pop-out voice panel. The main view is now correctly replaced by the screen share when active.' },
+            { type: 'fix', description: 'Resolved all critical runtime errors and crashes related to LiveKit hooks and context, ensuring voice and screen share stability.' },
+          ]
+        },
+        {
           version: '1.8.8',
           date: 'July 2024',
           changes: [
@@ -265,6 +274,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.9',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'update', description: 'Sesli sohbet için büyük kullanıcı arayüzü/kullanıcı deneyimi revizyonu. Katılımcılar artık daha temiz bir deneyim için ana kenar çubuğuna sorunsuz bir şekilde entegre edilmiştir.' },
+            { type: 'fix', description: 'Ayrı, rahatsız edici sesli panel kaldırıldı. Etkin olduğunda ana görünüm artık ekran paylaşımı ile doğru bir şekilde değiştirilir.' },
+            { type: 'fix', description: 'LiveKit kancaları ve bağlamıyla ilgili tüm kritik çalışma zamanı hataları ve çökmeleri çözülerek ses ve ekran paylaşımı kararlılığı sağlandı.' },
+          ]
+        },
         {
           version: '1.8.8',
           date: 'Temmuz 2024',
