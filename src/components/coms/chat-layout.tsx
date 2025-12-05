@@ -568,6 +568,24 @@ export default function ChatLayout() {
     onJoinVoice: handleJoinVoice, activeVoiceChannel, t
   };
 
+  const chatView = (
+    <ChatView
+        chat={selectedChat}
+        messages={messages}
+        onSendMessage={handleSendMessage}
+        onTyping={handleTyping}
+        typingUsers={typingUsers}
+        onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+        isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+        t={t}
+        onReaction={handleReaction}
+        onDeleteMessage={handleDeleteMessage}
+        allUsers={[currentUser, ...users]}
+        currentUserId={currentUser.uid}
+    />
+  );
+
+
   return (
     <SidebarProvider>
       {activeVoiceChannel ? (
@@ -581,20 +599,7 @@ export default function ChatLayout() {
                 <SidebarInset>
                     <main className='flex flex-1 h-full'>
                         <ScreenShareWrapper>
-                            <ChatView
-                                chat={selectedChat}
-                                messages={messages}
-                                onSendMessage={handleSendMessage}
-                                onTyping={handleTyping}
-                                typingUsers={typingUsers}
-                                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                                isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                                t={t}
-                                onReaction={handleReaction}
-                                onDeleteMessage={handleDeleteMessage}
-                                allUsers={[currentUser, ...users]}
-                                currentUserId={currentUser.uid}
-                            />
+                            {chatView}
                         </ScreenShareWrapper>
                     </main>
                 </SidebarInset>
@@ -605,22 +610,7 @@ export default function ChatLayout() {
             <UserList {...userListProps} allParticipants={[]} />
             <SidebarInset>
                 <main className='flex flex-1 h-full'>
-                    <ScreenShareWrapper>
-                        <ChatView
-                            chat={selectedChat}
-                            messages={messages}
-                            onSendMessage={handleSendMessage}
-                            onTyping={handleTyping}
-                            typingUsers={typingUsers}
-                            onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                            isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
-                            t={t}
-                            onReaction={handleReaction}
-                            onDeleteMessage={handleDeleteMessage}
-                            allUsers={[currentUser, ...users]}
-                            currentUserId={currentUser.uid}
-                        />
-                    </ScreenShareWrapper>
+                   {chatView}
                 </main>
             </SidebarInset>
         </Sidebar>
@@ -666,6 +656,8 @@ function ScreenShareWrapper({ children }: { children: React.ReactNode }) {
 
     return <>{children}</>;
 }
+
+    
 
     
 
