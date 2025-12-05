@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2 } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2, Mic, MicOff, ScreenShare, ScreenShareOff, PhoneOff } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -37,7 +37,10 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-
+import { useLocalParticipant, useParticipants } from '@livekit/components-react';
+import { Participant } from 'livekit-client';
+import { useAudioActivity } from '@/hooks/use-audio-activity';
+import { Separator } from '../ui/separator';
 
 type UserListProps = {
   currentUser: User;
@@ -77,6 +80,61 @@ const getStatusAppearance = (status: User['status']) => {
   }
 };
 
+
+function VoiceParticipant({ participant }: { participant: Participant }) {
+    const { isMicrophoneEnabled, isSpeaking, metadata } = participant;
+    const { name, photoURL } = metadata ? JSON.parse(metadata) : { name: participant.identity, photoURL: '' };
+
+    return (
+        <div className={cn("flex items-center gap-2 px-2 py-1.5 rounded-md", isSpeaking && "bg-sidebar-accent")}>
+            <Avatar className="h-6 w-6">
+              <AvatarImage src={photoURL} alt={name} />
+              <AvatarFallback>{name.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <span className="truncate flex-1 text-sm">{name}</span>
+            {isMicrophoneEnabled ? <Mic className="h-4 w-4 text-muted-foreground" /> : <MicOff className="h-4 w-4 text-red-500" />}
+        </div>
+    )
+}
+
+function VoiceChannelControls({ onLeave }: { onLeave: () => void; }) {
+    const { localParticipant } = useLocalParticipant();
+    const { isMicrophoneEnabled, isScreenShareEnabled } = localParticipant;
+
+    return (
+        <div className="px-2 pb-2">
+            <Separator className="my-2" />
+            <div className="flex justify-around items-center bg-sidebar-accent p-1 rounded-md">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9"
+                    onClick={() => localParticipant.setMicrophoneEnabled(!isMicrophoneEnabled)}
+                >
+                    {isMicrophoneEnabled ? <Mic /> : <MicOff className="text-red-500" />}
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn("h-9 w-9", isScreenShareEnabled && "text-green-500")}
+                    onClick={() => localParticipant.setScreenShareEnabled(!isScreenShareEnabled)}
+                >
+                    {isScreenShareEnabled ? <ScreenShareOff /> : <ScreenShare />}
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-red-500"
+                    onClick={onLeave}
+                >
+                    <PhoneOff />
+                </Button>
+            </div>
+        </div>
+    )
+}
+
+
 export function UserList({ 
     currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
@@ -91,6 +149,11 @@ export function UserList({
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+
+  const { localParticipant } = useLocalParticipant();
+  const remoteParticipants = useParticipants();
+  const allParticipants = activeVoiceChannel ? [localParticipant, ...remoteParticipants] : [];
+
 
   const friendIds = currentUser.friends || [];
   const requestsSentIds = currentUser.friendRequestsSent || [];
@@ -244,28 +307,37 @@ export function UserList({
           <SidebarGroupLabel>{t.channels}</SidebarGroupLabel>
           <SidebarMenu>
             {channels.map(channel => (
-              <SidebarMenuItem key={channel.id}>
-                <SidebarMenuButton
-                  onClick={() => onSelectChat(channel)}
-                  isActive={selectedChat?.id === channel.id}
-                >
-                  <Hash className="h-4 w-4 text-muted-foreground" />
-                  <span>{channel.name}</span>
-                </SidebarMenuButton>
-                <SidebarMenuAction asChild>
-                    <Button 
-                        variant="ghost" 
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={() => onJoinVoice(channel)}
-                    >
-                      <Volume2 className={cn("h-4 w-4 text-muted-foreground", activeVoiceChannel?.id === channel.id && "text-green-500")} />
-                    </Button>
-                </SidebarMenuAction>
-              </SidebarMenuItem>
+              <React.Fragment key={channel.id}>
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    onClick={() => onSelectChat(channel)}
+                    isActive={selectedChat?.id === channel.id}
+                  >
+                    <Hash className="h-4 w-4 text-muted-foreground" />
+                    <span>{channel.name}</span>
+                  </SidebarMenuButton>
+                  <SidebarMenuAction asChild>
+                      <Button 
+                          variant="ghost" 
+                          size="icon"
+                          className="h-6 w-6"
+                          onClick={() => onJoinVoice(channel)}
+                      >
+                        <Volume2 className={cn("h-4 w-4 text-muted-foreground", activeVoiceChannel?.id === channel.id && "text-green-500")} />
+                      </Button>
+                  </SidebarMenuAction>
+                </SidebarMenuItem>
+                {activeVoiceChannel?.id === channel.id && (
+                  <div className='pl-6 pr-2 py-1 space-y-1'>
+                      {allParticipants.map(p => <VoiceParticipant key={p.sid} participant={p} />)}
+                  </div>
+                )}
+              </React.Fragment>
             ))}
           </SidebarMenu>
         </SidebarGroup>
+        
+        {activeVoiceChannel && <VoiceChannelControls onLeave={() => onJoinVoice(activeVoiceChannel)} />}
 
         <div className="px-2 pt-0 pb-2">
             <div className="relative">
