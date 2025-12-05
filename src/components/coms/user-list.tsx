@@ -329,7 +329,7 @@ export function UserList({
                 </SidebarMenuItem>
                 {activeVoiceChannel?.id === channel.id && (
                   <div className='pl-6 pr-2 py-1 space-y-1'>
-                      {allParticipants.map(p => <VoiceParticipant key={p.identity} participant={p} />)}
+                      {allParticipants.map(p => <VoiceParticipant key={p.sid || p.identity} participant={p} />)}
                   </div>
                 )}
               </React.Fragment>
@@ -465,3 +465,4 @@ export function UserList({
 }
 
     
+

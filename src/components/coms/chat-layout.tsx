@@ -26,8 +26,8 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useLocalParticipant, useParticipants, useTracks } from '@livekit/components-react';
-import { Participant, Track } from 'livekit-client';
+import { useParticipants, useTracks } from '@livekit/components-react';
+import { Track } from 'livekit-client';
 
 function ChatWithLiveKitContext({
     currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
@@ -57,9 +57,7 @@ function ChatWithLiveKitContext({
     children: React.ReactNode;
     t: typeof translations['en'];
 }) {
-    const { localParticipant } = useLocalParticipant();
-    const remoteParticipants = useParticipants();
-    const allParticipants = activeVoiceChannel ? [localParticipant, ...remoteParticipants] : [];
+    const allParticipants = useParticipants().filter(p => p.sid);
     
     return (
          <Sidebar>
@@ -598,9 +596,9 @@ export default function ChatLayout() {
             <ChatWithLiveKitContext {...userListProps}>
                 <SidebarInset>
                     <main className='flex flex-1 h-full'>
-                        <ScreenShareWrapper>
-                            {chatView}
-                        </ScreenShareWrapper>
+                      <ScreenShareWrapper>
+                          {chatView}
+                      </ScreenShareWrapper>
                     </main>
                 </SidebarInset>
             </ChatWithLiveKitContext>
