@@ -43,6 +43,14 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.8.8',
+          date: 'July 2024',
+          changes: [
+            { type: 'fix', description: 'Application rollback to a stable state to address recent deployment and runtime critical errors.' },
+            { type: 'update', description: 'Voice chat, video chat, and screen sharing features have been temporarily disabled. They will be re-introduced in a future update after a full-scale rework to ensure stability.' },
+          ]
+        },
+        {
           version: '1.8.7',
           date: 'July 2024',
           changes: [
@@ -257,6 +265,14 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.8.8',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'fix', description: 'Son dağıtım ve çalışma zamanı kritik hatalarını gidermek için uygulama kararlı bir duruma geri alındı.' },
+            { type: 'update', description: 'Sesli sohbet, görüntülü sohbet ve ekran paylaşımı özellikleri geçici olarak devre dışı bırakıldı. Kararlılığı sağlamak için tam ölçekli bir yeniden çalışmanın ardından gelecekteki bir güncellemede yeniden sunulacaklar.' },
+          ]
+        },
         {
           version: '1.8.7',
           date: 'Temmuz 2024',
