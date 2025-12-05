@@ -114,7 +114,7 @@ export default function ChatLayout() {
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const [voiceChannel, setVoiceChannel] = useState<Channel | null>(null);
+  const [activeVoiceChannel, setVoiceChannel] = useState<Channel | null>(null);
 
 
   useEffect(() => {
@@ -542,12 +542,15 @@ export default function ChatLayout() {
   };
 
   const handleJoinVoice = (channel: Channel) => {
-    if (voiceChannel?.id === channel.id) {
+    if (activeVoiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
     } else {
         setVoiceChannel(channel);
     }
   };
+
+  const handleOpenSettings = () => setIsSettingsOpen(true);
+  const handleOpenChangelog = () => setIsChangelogOpen(true);
 
 
   if (!currentUser) {
@@ -559,22 +562,22 @@ export default function ChatLayout() {
   }
 
   const userListProps = {
-    currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
-    onSendFriendRequest, onCancelFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest,
-    onRemoveFriend, onBlockUser, language, setLanguage, onOpenSettings, onOpenChangelog,
-    onJoinVoice, activeVoiceChannel, t
+    currentUser, onUpdateProfile: handleUpdateProfile, onUpdateStatus: handleUpdateStatus, onSelectChat: handleSelectChat, selectedChat, users, channels,
+    onSendFriendRequest: handleSendFriendRequest, onCancelFriendRequest: handleCancelFriendRequest, onAcceptFriendRequest: handleAcceptFriendRequest, onDeclineFriendRequest: handleDeclineFriendRequest,
+    onRemoveFriend: handleRemoveFriend, onBlockUser: handleBlockUser, language, setLanguage, onOpenSettings: handleOpenSettings, onOpenChangelog: handleOpenChangelog,
+    onJoinVoice: handleJoinVoice, activeVoiceChannel, t
   };
 
   return (
     <SidebarProvider>
-      {voiceChannel ? (
+      {activeVoiceChannel ? (
         <HeadlessLiveKit
           user={currentUser}
-          roomName={voiceChannel.id}
+          roomName={activeVoiceChannel.id}
           onLeave={() => setVoiceChannel(null)}
           t={t}
         >
-            <ChatWithLiveKitContext {...userListProps} allParticipants={[]}>
+            <ChatWithLiveKitContext {...userListProps}>
                 <SidebarInset>
                     <main className='flex flex-1 h-full'>
                         <ScreenShareWrapper>
@@ -663,5 +666,7 @@ function ScreenShareWrapper({ children }: { children: React.ReactNode }) {
 
     return <>{children}</>;
 }
+
+    
 
     
