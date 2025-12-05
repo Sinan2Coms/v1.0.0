@@ -90,13 +90,13 @@ function ChatWithLiveKitContext({
                 t={t}
                 />
             <SidebarInset>
-                <main className='flex flex-1 h-full flex-col min-h-0'>
+                 <main className="flex h-full flex-col">
                     {isScreenShareEnabled && (
-                        <div className="flex-1 min-h-0">
+                        <div className="h-1/2 flex-shrink-0">
                             <ScreenShareView />
                         </div>
                     )}
-                    <div className="flex-1 flex min-h-0">
+                    <div className="flex-1 min-h-0">
                        {children}
                     </div>
                 </main>

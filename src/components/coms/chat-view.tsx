@@ -37,7 +37,7 @@ export function ChatView({ chat, messages, onSendMessage, onTyping, typingUsers,
   }
 
   return (
-    <div className={cn("flex h-full flex-col bg-background flex-1")}>
+    <div className={cn("flex h-full flex-col bg-background")}>
       <ChatHeader 
         chat={chat} 
         onBlockUser={onBlockUser}
