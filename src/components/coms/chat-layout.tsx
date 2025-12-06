@@ -650,13 +650,13 @@ export default function ChatLayout() {
           onLeave={() => setVoiceChannel(null)}
           t={t}
         >
-            <ChatWithLiveKitContext {...userListProps}>
+            <ChatWithLiveKitContext {...userListProps} onSelectChat={handleSelectChat}>
                 {chatView}
             </ChatWithLiveKitContext>
         </HeadlessLiveKit>
       ) : (
         <Sidebar>
-            <UserList {...userListProps} allParticipants={[]} />
+            <UserList {...userListProps} allParticipants={[]} onSelectChat={handleSelectChat} />
             <SidebarInset>
                 <main className='flex-1 flex min-h-0'>
                    {chatView}
@@ -699,5 +699,7 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
 
     

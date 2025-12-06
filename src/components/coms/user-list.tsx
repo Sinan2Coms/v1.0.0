@@ -235,11 +235,11 @@ export function UserList({
           disabled={isBlocked}
           className="h-auto py-2"
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 w-full">
             <div className="relative flex-shrink-0">
                 <Avatar className="h-8 w-8">
-                <AvatarImage src={user.photoURL} alt={user.displayName} />
-                <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
+                    <AvatarImage src={user.photoURL} alt={user.displayName} />
+                    <AvatarFallback>{user.displayName.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <Circle className={cn('absolute -bottom-0.5 -right-0.5 h-3 w-3 border-2 border-sidebar-background rounded-full', statusAppearance.color)} />
             </div>
@@ -479,3 +479,5 @@ export function UserList({
     </>
   );
 }
+
+    
