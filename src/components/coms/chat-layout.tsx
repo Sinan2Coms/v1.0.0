@@ -166,6 +166,8 @@ export default function ChatLayout() {
           { id: 'general', name: 'general', channelType: 'text' },
           { id: 'random', name: 'random', channelType: 'text' },
           { id: 'voice-chat', name: 'voice-chat', channelType: 'voice' },
+          { id: 'chatting', name: 'chatting', channelType: 'text' },
+          { id: 'text-only', name: 'text-only', channelType: 'text' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
@@ -568,7 +570,7 @@ export default function ChatLayout() {
 
   const handleJoinVoice = (channel: Channel) => {
     if (channel.channelType !== 'voice') {
-      onSelectChat(channel);
+      handleSelectChat(channel);
       return;
     }
     if (activeVoiceChannel?.id === channel.id) {
