@@ -4,7 +4,7 @@
 import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Send, Paperclip, X } from 'lucide-react';
+import { Send, Paperclip, X, Plus, Gift, StickyNote, Smile } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { translations } from '@/lib/translations';
 import Image from 'next/image';
@@ -106,50 +106,51 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
             </Button>
         </div>
       )}
-      <form onSubmit={handleSubmit} className="relative">
+      <form onSubmit={handleSubmit} className="relative flex items-center w-full bg-secondary rounded-lg px-2">
+        <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="rounded-full w-9 h-9 flex-shrink-0"
+            onClick={handleAttachClick}
+            disabled={disabled}
+        >
+            <Plus className="h-5 w-5" />
+            <span className="sr-only">Attach file</span>
+        </Button>
+         <input 
+            type="file" 
+            ref={fileInputRef} 
+            onChange={handleFileChange}
+            className="hidden"
+            accept="image/*"
+            disabled={disabled}
+        />
         <Textarea
           value={content}
           onChange={handleContentChange}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           placeholder={disabled ? t.blockedMessagePlaceholder : t.messagePlaceholder}
-          className="pr-20 min-h-[48px] resize-none rounded-full border-2 focus-visible:ring-primary/20 focus-visible:ring-4 transition-all"
+          className="flex-1 bg-transparent border-none focus-visible:ring-0 focus-visible:ring-offset-0 resize-none py-2.5"
           rows={1}
           disabled={disabled}
         />
-        <div className="absolute top-1/2 right-3 -translate-y-1/2 flex items-center gap-1">
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="rounded-full w-9 h-9"
-                onClick={handleAttachClick}
-                disabled={disabled}
-            >
-                <Paperclip className="h-5 w-5" />
-                <span className="sr-only">Attach file</span>
+        <div className="flex items-center gap-1 flex-shrink-0">
+            <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
+                <Gift className="h-5 w-5" />
             </Button>
-            <input 
-                type="file" 
-                ref={fileInputRef} 
-                onChange={handleFileChange}
-                className="hidden"
-                accept="image/*"
-                disabled={disabled}
-            />
-            <Button
-            type="submit"
-            size="icon"
-            className="rounded-full w-9 h-9 bg-accent hover:bg-accent/90"
-            disabled={(!content.trim() && !imageFile) || disabled}
-            >
-            <Send className="h-4 w-4" />
-            <span className="sr-only">Send</span>
+             <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9 font-bold text-xs" disabled={disabled}>
+                GIF
+            </Button>
+            <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
+                <StickyNote className="h-5 w-5" />
+            </Button>
+            <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
+                <Smile className="h-5 w-5" />
             </Button>
         </div>
       </form>
     </div>
   );
 }
-
-    
