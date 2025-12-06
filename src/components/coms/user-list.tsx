@@ -13,10 +13,11 @@ import {
   SidebarTrigger,
   SidebarMenuAction,
   SidebarFooter,
+  SidebarGroupAction,
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2, Mic, MicOff, ScreenShare, ScreenShareOff, PhoneOff } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2, Mic, MicOff, ScreenShare, ScreenShareOff, PhoneOff, Plus } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -60,6 +61,7 @@ type UserListProps = {
   setLanguage: (lang: string) => void;
   onOpenSettings: () => void;
   onOpenChangelog: () => void;
+  onCreateChannel: () => void;
   onJoinVoice: (channel: Channel) => void;
   activeVoiceChannel: Channel | null;
   allParticipants: Participant[];
@@ -142,7 +144,7 @@ export function UserList({
     currentUser, onUpdateProfile, onUpdateStatus, users, channels,
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
-    language, setLanguage, onOpenSettings, onOpenChangelog, onJoinVoice, activeVoiceChannel,
+    language, setLanguage, onOpenSettings, onOpenChangelog, onCreateChannel, onJoinVoice, activeVoiceChannel,
     allParticipants, t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
@@ -311,6 +313,9 @@ export function UserList({
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>{t.channels}</SidebarGroupLabel>
+            <SidebarGroupAction onClick={onCreateChannel}>
+                <Plus />
+            </SidebarGroupAction>
           <SidebarMenu>
             {channels.map(channel => (
               <React.Fragment key={channel.id}>
@@ -469,9 +474,3 @@ export function UserList({
     </>
   );
 }
-
-    
-
-
-
-    

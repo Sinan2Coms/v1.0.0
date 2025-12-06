@@ -28,12 +28,13 @@ import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
 import { useParticipants, useTracks } from '@livekit/components-react';
 import { Track, type Participant } from 'livekit-client';
+import { CreateChannelDialog } from './create-channel-dialog';
 
 function ChatWithLiveKitContext({
     currentUser, onUpdateProfile, onUpdateStatus, onSelectChat, selectedChat, users, channels,
     onSendFriendRequest, onCancelFriendRequest, onAcceptFriendRequest, onDeclineFriendRequest,
     onRemoveFriend, onBlockUser, language, setLanguage, onOpenSettings, onOpenChangelog,
-    onJoinVoice, activeVoiceChannel, children, t
+    onJoinVoice, activeVoiceChannel, children, t, onCreateChannel
 } : {
     currentUser: User;
     onUpdateProfile: (name: string, avatarUrl: string) => void;
@@ -56,6 +57,7 @@ function ChatWithLiveKitContext({
     activeVoiceChannel: Channel | null;
     children: React.ReactNode;
     t: typeof translations['en'];
+    onCreateChannel: () => void;
 }) {
     const allParticipants = useParticipants({
         updateOnlyOn: [],
@@ -87,6 +89,7 @@ function ChatWithLiveKitContext({
                 onJoinVoice={onJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
                 allParticipants={allParticipants}
+                onCreateChannel={onCreateChannel}
                 t={t}
                 />
             <SidebarInset>
@@ -131,6 +134,7 @@ export default function ChatLayout() {
   const [showReactionLimitAlert, setShowReactionLimitAlert] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
+  const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false);
   
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -161,7 +165,6 @@ export default function ChatLayout() {
         const defaultChannels = [
             { id: 'general', name: 'general' },
             { id: 'random', name: 'random' },
-            { id: 'text-only', name: 'text-only' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
@@ -572,6 +575,30 @@ export default function ChatLayout() {
 
   const handleOpenSettings = () => setIsSettingsOpen(true);
   const handleOpenChangelog = () => setIsChangelogOpen(true);
+  const handleOpenCreateChannel = () => setIsCreateChannelOpen(true);
+
+  const handleCreateChannel = (channelName: string) => {
+    if (!firestore) return;
+    const newChannelName = channelName.trim().toLowerCase().replace(/\s+/g, '-');
+    if (!newChannelName) {
+        toast({ title: "Invalid Name", description: "Channel name cannot be empty.", variant: "destructive" });
+        return;
+    }
+
+    const channelRef = doc(firestore, 'channels', newChannelName);
+    setDoc(channelRef, { name: newChannelName }).then(() => {
+        toast({ title: "Channel Created", description: `Channel #${newChannelName} has been created.`});
+        setIsCreateChannelOpen(false);
+    }).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+            path: channelRef.path,
+            operation: 'create',
+            requestResourceData: { name: newChannelName }
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        toast({ title: "Creation Failed", description: "Could not create the channel.", variant: "destructive" });
+    });
+  };
 
 
   if (!currentUser) {
@@ -586,7 +613,7 @@ export default function ChatLayout() {
     currentUser, onUpdateProfile: handleUpdateProfile, onUpdateStatus: handleUpdateStatus, onSelectChat: handleSelectChat, selectedChat, users, channels,
     onSendFriendRequest: handleSendFriendRequest, onCancelFriendRequest: handleCancelFriendRequest, onAcceptFriendRequest: handleAcceptFriendRequest, onDeclineFriendRequest: handleDeclineFriendRequest,
     onRemoveFriend: handleRemoveFriend, onBlockUser: handleBlockUser, language, setLanguage, onOpenSettings: handleOpenSettings, onOpenChangelog: handleOpenChangelog,
-    onJoinVoice: handleJoinVoice, activeVoiceChannel, t
+    onJoinVoice: handleJoinVoice, activeVoiceChannel, t, onCreateChannel: handleOpenCreateChannel
   };
 
   const chatView = (
@@ -656,17 +683,12 @@ export default function ChatLayout() {
         onOpenChange={setIsChangelogOpen}
         t={t}
       />
+      <CreateChannelDialog
+        open={isCreateChannelOpen}
+        onOpenChange={setIsCreateChannelOpen}
+        onCreate={handleCreateChannel}
+        t={t}
+      />
     </SidebarProvider>
   );
 }
-
-    
-
-    
-
-
-
-
-    
-
-    
