@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2, Mic, MicOff, ScreenShare, ScreenShareOff, PhoneOff, Plus } from 'lucide-react';
+import { MoreHorizontal, Circle, Hash, ShieldX, UserPlus, UserMinus, Search, Moon, Sun, Globe, Edit, LogOut, Gift, UserCheck, UserX, Mail, CheckCircle, AlertTriangle, XCircle, Clock, Volume2, Mic, MicOff, ScreenShare, ScreenShareOff, PhoneOff, Plus, Headphones } from 'lucide-react';
 import type { Chat, User, Channel } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useTheme } from "next-themes"
@@ -321,22 +321,27 @@ export function UserList({
               <React.Fragment key={channel.id}>
                 <SidebarMenuItem>
                   <SidebarMenuButton
-                    onClick={() => onSelectChat(channel)}
-                    isActive={selectedChat?.id === channel.id}
+                    onClick={() => onJoinVoice(channel)}
+                    isActive={selectedChat?.id === channel.id && activeVoiceChannel?.id !== channel.id}
                   >
-                    <Hash className="h-4 w-4 text-muted-foreground" />
+                     {channel.channelType === 'voice' ? 
+                        <Headphones className="h-4 w-4 text-muted-foreground" /> : 
+                        <Hash className="h-4 w-4 text-muted-foreground" />
+                     }
                     <span>{channel.name}</span>
                   </SidebarMenuButton>
-                  <SidebarMenuAction asChild>
-                      <Button 
-                          variant="ghost" 
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => onJoinVoice(channel)}
-                      >
-                        <Volume2 className={cn("h-4 w-4 text-muted-foreground", activeVoiceChannel?.id === channel.id && "text-green-500")} />
-                      </Button>
-                  </SidebarMenuAction>
+                   {channel.channelType === 'voice' && (
+                        <SidebarMenuAction asChild>
+                            <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={() => onJoinVoice(channel)}
+                            >
+                                <Headphones className={cn("h-4 w-4 text-muted-foreground", activeVoiceChannel?.id === channel.id && "text-green-500")} />
+                            </Button>
+                        </SidebarMenuAction>
+                   )}
                 </SidebarMenuItem>
                 {activeVoiceChannel?.id === channel.id && (
                   <div className='pl-6 pr-2 py-1 space-y-1'>

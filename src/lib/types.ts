@@ -20,6 +20,7 @@ export type Channel = {
   id:string;
   name: string;
   type: 'channel';
+  channelType: 'text' | 'voice';
 };
 
 export type Message = {

@@ -163,19 +163,20 @@ export default function ChatLayout() {
       if (snapshot.empty) {
         const batch = writeBatch(firestore);
         const defaultChannels = [
-            { id: 'general', name: 'general' },
-            { id: 'random', name: 'random' },
+          { id: 'general', name: 'general', channelType: 'text' },
+          { id: 'random', name: 'random', channelType: 'text' },
+          { id: 'voice-chat', name: 'voice-chat', channelType: 'voice' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
-            batch.set(docRef, { name: channel.name });
+            batch.set(docRef, { name: channel.name, channelType: channel.channelType });
         });
 
         batch.commit().catch(async (serverError) => {
             const permissionError = new FirestorePermissionError({
                 path: '/channels/{channelId}',
                 operation: 'create',
-                requestResourceData: {name: 'general'},
+                requestResourceData: {name: 'general', channelType: 'text'},
             });
             errorEmitter.emit('permission-error', permissionError);
         });
@@ -566,6 +567,10 @@ export default function ChatLayout() {
   };
 
   const handleJoinVoice = (channel: Channel) => {
+    if (channel.channelType !== 'voice') {
+      onSelectChat(channel);
+      return;
+    }
     if (activeVoiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
     } else {
@@ -577,7 +582,7 @@ export default function ChatLayout() {
   const handleOpenChangelog = () => setIsChangelogOpen(true);
   const handleOpenCreateChannel = () => setIsCreateChannelOpen(true);
 
-  const handleCreateChannel = (channelName: string) => {
+  const handleCreateChannel = (channelName: string, channelType: 'text' | 'voice') => {
     if (!firestore) return;
     const newChannelName = channelName.trim().toLowerCase().replace(/\s+/g, '-');
     if (!newChannelName) {
@@ -586,14 +591,14 @@ export default function ChatLayout() {
     }
 
     const channelRef = doc(firestore, 'channels', newChannelName);
-    setDoc(channelRef, { name: newChannelName }).then(() => {
+    setDoc(channelRef, { name: newChannelName, channelType: channelType }).then(() => {
         toast({ title: "Channel Created", description: `Channel #${newChannelName} has been created.`});
         setIsCreateChannelOpen(false);
     }).catch(async (serverError) => {
         const permissionError = new FirestorePermissionError({
             path: channelRef.path,
             operation: 'create',
-            requestResourceData: { name: newChannelName }
+            requestResourceData: { name: newChannelName, channelType: channelType }
         });
         errorEmitter.emit('permission-error', permissionError);
         toast({ title: "Creation Failed", description: "Could not create the channel.", variant: "destructive" });

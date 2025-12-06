@@ -14,20 +14,24 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { translations } from '@/lib/translations';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
+import { Headphones, MessageSquare } from 'lucide-react';
 
 interface CreateChannelDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreate: (name: string) => void;
+  onCreate: (name: string, type: 'text' | 'voice') => void;
   t: typeof translations['en'];
 }
 
 export function CreateChannelDialog({ open, onOpenChange, onCreate, t }: CreateChannelDialogProps) {
   const [channelName, setChannelName] = useState('');
+  const [channelType, setChannelType] = useState<'text' | 'voice'>('text');
 
   const handleCreate = () => {
-    onCreate(channelName);
+    onCreate(channelName, channelType);
     setChannelName('');
+    setChannelType('text');
   };
 
   return (
@@ -36,22 +40,34 @@ export function CreateChannelDialog({ open, onOpenChange, onCreate, t }: CreateC
         <DialogHeader>
           <DialogTitle>Create Channel</DialogTitle>
           <DialogDescription>
-            Give your new channel a name.
+            Give your new channel a name and choose its type.
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="name" className="text-right">
-              Name
-            </Label>
-            <Input
-              id="name"
-              value={channelName}
-              onChange={(e) => setChannelName(e.target.value)}
-              className="col-span-3"
-              placeholder="new-channel"
-            />
-          </div>
+            <div className="grid gap-2">
+                <Label>Channel Type</Label>
+                <RadioGroup defaultValue="text" value={channelType} onValueChange={(value: 'text' | 'voice') => setChannelType(value)}>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="text" id="r1" />
+                        <Label htmlFor="r1" className='flex items-center gap-2'><MessageSquare className="h-4 w-4" /> Text Channel</Label>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                        <RadioGroupItem value="voice" id="r2" />
+                        <Label htmlFor="r2" className='flex items-center gap-2'><Headphones className="h-4 w-4" /> Voice Channel</Label>
+                    </div>
+                </RadioGroup>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="name">
+                Channel Name
+                </Label>
+                <Input
+                id="name"
+                value={channelName}
+                onChange={(e) => setChannelName(e.target.value)}
+                placeholder="new-channel"
+                />
+            </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>

@@ -66,9 +66,14 @@
         },
         "name": {
           "type": "string"
+        },
+        "channelType": {
+            "type": "string",
+            "enum": ["text", "voice"],
+            "description": "The type of the channel."
         }
       },
-      "required": ["id", "name"]
+      "required": ["id", "name", "channelType"]
     },
     "Message": {
       "title": "Message",
