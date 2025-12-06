@@ -144,7 +144,7 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
                 GIF
             </Button>
             <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
-                <StickyNote className="h-5 w-5" />
+                <Send className="h-5 w-5" />
             </Button>
             <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
                 <Smile className="h-5 w-5" />
@@ -154,3 +154,5 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
     </div>
   );
 }
+
+    

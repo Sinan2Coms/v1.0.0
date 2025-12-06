@@ -161,7 +161,7 @@ export default function ChatLayout() {
         const defaultChannels = [
             { id: 'general', name: 'general' },
             { id: 'random', name: 'random' },
-            { id: 'chatting', name: 'chatting' },
+            { id: 'text-only', name: 'text-only' },
         ];
         defaultChannels.forEach(channel => {
             const docRef = doc(firestore, 'channels', channel.id);
@@ -665,3 +665,6 @@ export default function ChatLayout() {
     
 
 
+
+
+    
