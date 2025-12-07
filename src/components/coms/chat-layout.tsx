@@ -30,14 +30,10 @@ import { useTracks, AudioTrack, useParticipants } from '@livekit/components-reac
 import { Participant, Track } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
-function ChatWithLiveKitContext({
-    children,
-} : {
-    children: React.ReactNode;
-}) {
+function MainView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, t, onReaction, onDeleteMessage, allUsers, currentUserId }: any) {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
     const isScreenShareEnabled = screenShareTracks.length > 0;
-    
+
     return (
         isScreenShareEnabled ? (
             <div className="flex-1 flex flex-col h-full">
@@ -45,13 +41,37 @@ function ChatWithLiveKitContext({
                     <ScreenShareView />
                 </div>
                 <div className="flex-1 min-h-0">
-                   {children}
+                    <ChatView
+                        chat={chat}
+                        messages={messages}
+                        onSendMessage={onSendMessage}
+                        onTyping={onTyping}
+                        typingUsers={typingUsers}
+                        onBlockUser={onBlockUser}
+                        isBlocked={isBlocked}
+                        t={t}
+                        onReaction={onReaction}
+                        onDeleteMessage={onDeleteMessage}
+                        allUsers={allUsers}
+                        currentUserId={currentUserId}
+                    />
                 </div>
             </div>
         ) : (
-           <div className="flex-1 flex min-h-0">
-             {children}
-           </div>
+            <ChatView
+                chat={chat}
+                messages={messages}
+                onSendMessage={onSendMessage}
+                onTyping={onTyping}
+                typingUsers={typingUsers}
+                onBlockUser={onBlockUser}
+                isBlocked={isBlocked}
+                t={t}
+                onReaction={onReaction}
+                onDeleteMessage={onDeleteMessage}
+                allUsers={allUsers}
+                currentUserId={currentUserId}
+            />
         )
     );
 }
@@ -612,22 +632,20 @@ export default function ChatLayout() {
         </Sidebar>
         <SidebarInset>
             <main className='flex-1 flex min-h-0'>
-              <ChatWithLiveKitContext>
-                  <ChatView
-                      chat={selectedChat}
-                      messages={messages}
-                      onSendMessage={handleSendMessage}
-                      onTyping={handleTyping}
-                      typingUsers={typingUsers}
-                      onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                      isBlocked={isBlocked}
-                      t={t}
-                      onReaction={handleReaction}
-                      onDeleteMessage={handleDeleteMessage}
-                      allUsers={[currentUser, ...users]}
-                      currentUserId={currentUser.uid}
-                  />
-              </ChatWithLiveKitContext>
+                <ChatView
+                    chat={selectedChat}
+                    messages={messages}
+                    onSendMessage={handleSendMessage}
+                    onTyping={handleTyping}
+                    typingUsers={typingUsers}
+                    onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                    isBlocked={isBlocked}
+                    t={t}
+                    onReaction={handleReaction}
+                    onDeleteMessage={handleDeleteMessage}
+                    allUsers={[currentUser, ...users]}
+                    currentUserId={currentUser.uid}
+                />
             </main>
         </SidebarInset>
       
@@ -675,7 +693,54 @@ export default function ChatLayout() {
       >
         <RoomAudioRenderer />
         <LayoutWithVoice>
-            {(participants) => renderLayout(participants)}
+            {(participants) => (
+                <SidebarProvider>
+                    <Sidebar>
+                        <UserList
+                            currentUser={currentUser}
+                            onUpdateProfile={handleUpdateProfile}
+                            onUpdateStatus={handleUpdateStatus}
+                            onSelectChat={handleSelectChat}
+                            selectedChat={selectedChat}
+                            users={users}
+                            channels={channels}
+                            allParticipants={participants}
+                            onSendFriendRequest={handleSendFriendRequest}
+                            onCancelFriendRequest={handleCancelFriendRequest}
+                            onAcceptFriendRequest={handleAcceptFriendRequest}
+                            onDeclineFriendRequest={handleDeclineFriendRequest}
+                            onRemoveFriend={handleRemoveFriend}
+                            onBlockUser={handleBlockUser}
+                            language={language}
+                            setLanguage={setLanguage}
+                            onOpenSettings={handleOpenSettings}
+                            onOpenChangelog={handleOpenChangelog}
+                            onJoinVoice={handleJoinVoice}
+                            activeVoiceChannel={activeVoiceChannel}
+                            onCreateChannel={handleOpenCreateChannel}
+                            t={t}
+                        />
+                    </Sidebar>
+                    <SidebarInset>
+                        <main className='flex-1 flex min-h-0'>
+                           <MainView
+                                chat={selectedChat}
+                                messages={messages}
+                                onSendMessage={handleSendMessage}
+                                onTyping={handleTyping}
+                                typingUsers={typingUsers}
+                                onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                                isBlocked={isBlocked}
+                                t={t}
+                                onReaction={handleReaction}
+                                onDeleteMessage={handleDeleteMessage}
+                                allUsers={[currentUser, ...users]}
+                                currentUserId={currentUser.uid}
+                           />
+                        </main>
+                    </SidebarInset>
+                </SidebarProvider>
+            )}
         </LayoutWithVoice>
       </HeadlessLiveKit>
     );
