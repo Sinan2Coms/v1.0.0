@@ -26,8 +26,8 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useTracks } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { useTracks, useParticipants } from '@livekit/components-react';
+import { Track, Participant } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
 function ChatWithLiveKitContext({
@@ -97,6 +97,8 @@ function ChatLayoutWithVoice(props: any) {
   } = props;
 
   const t = translations[language as keyof typeof translations];
+  const allParticipants = useParticipants({ updateOnlyOn: [] });
+
 
   return (
     <SidebarProvider>
@@ -122,6 +124,7 @@ function ChatLayoutWithVoice(props: any) {
                 onJoinVoice={handleJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
                 onCreateChannel={handleOpenCreateChannel}
+                allParticipants={allParticipants}
                 t={t}
             />
         </Sidebar>
@@ -699,7 +702,6 @@ export default function ChatLayout() {
     isCreateChannelOpen,
     activeVoiceChannel,
     handleSelectChat,
-    stopTyping,
     handleSendMessage,
     handleDeleteMessage,
     handleTyping,
@@ -722,7 +724,6 @@ export default function ChatLayout() {
     setIsChangelogOpen,
     setIsCreateChannelOpen,
     setLanguage,
-    setVoiceChannel
   };
 
   if (activeVoiceChannel) {
@@ -762,6 +763,7 @@ export default function ChatLayout() {
                 onJoinVoice={handleJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
                 onCreateChannel={handleOpenCreateChannel}
+                allParticipants={[]}
                 t={t}
             />
         </Sidebar>
@@ -818,4 +820,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
