@@ -26,7 +26,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useParticipants, useTracks } from '@livekit/components-react';
+import { useParticipants, useTracks, AudioTrack, useRemoteParticipants } from '@livekit/components-react';
 import { Track, type Participant } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
@@ -56,7 +56,16 @@ function ChatWithLiveKitContext({
     );
 }
 
-const ChatLayoutWithVoice = ({
+const VoiceParticipants = () => {
+  const participants = useRemoteParticipants();
+  return (
+    <>
+      {participants.map(p => <AudioTrack key={p.sid} participant={p} />)}
+    </>
+  )
+}
+
+function ChatLayoutWithVoice({
   currentUser,
   users,
   channels,
@@ -94,7 +103,7 @@ const ChatLayoutWithVoice = ({
   setIsChangelogOpen,
   setIsCreateChannelOpen,
   setVoiceChannel,
-}: any) => {
+}: any) {
   const allParticipants = useParticipants({
     updateOnlyOn: [],
   }).filter(p => p.sid);
@@ -735,6 +744,7 @@ export default function ChatLayout() {
         t={t}
       >
         <ChatLayoutWithVoice {...allProps} />
+        <VoiceParticipants />
       </HeadlessLiveKit>
     );
   }
@@ -820,5 +830,3 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    

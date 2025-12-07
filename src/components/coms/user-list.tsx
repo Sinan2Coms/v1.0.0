@@ -38,7 +38,7 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useLocalParticipant, useParticipants, AudioTrack } from '@livekit/components-react';
+import { useLocalParticipant, useParticipants } from '@livekit/components-react';
 import { Participant } from 'livekit-client';
 import { useAudioActivity } from '@/hooks/use-audio-activity';
 import { Separator } from '../ui/separator';
@@ -90,7 +90,6 @@ function VoiceParticipant({ participant }: { participant: Participant }) {
 
     return (
         <div className={cn("flex items-center gap-2 px-2 py-1.5 rounded-md", isSpeaking && "bg-sidebar-accent")}>
-            <AudioTrack participant={participant} />
             <Avatar className="h-6 w-6">
               <AvatarImage src={photoURL} alt={name} />
               <AvatarFallback>{name.charAt(0)}</AvatarFallback>
@@ -481,4 +480,3 @@ export function UserList({
   );
 }
 
-    
