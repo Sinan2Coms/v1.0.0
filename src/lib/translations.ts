@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.9.0',
+          date: 'July 2024',
+          changes: [
+            { type: 'fix', description: 'Resolved critical React Hook order and context errors that caused application-wide crashes, ensuring layout stability.' },
+            { type: 'fix', description: 'Corrected a persistent bug that left text channels as a blank, unusable page. Chat view now renders correctly for all channels.' },
+            { type: 'fix', description: 'Stabilized application dependencies by resolving all `ERESOLVE` conflicts between React, Next.js, and other packages.' },
+          ]
+        },
+        {
           version: '1.8.9',
           date: 'July 2024',
           changes: [
@@ -274,6 +283,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.9.0',
+          date: 'Temmuz 2024',
+          changes: [
+            { type: 'fix', description: 'Uygulama genelinde çökmelere neden olan kritik React Hook sıralama ve bağlam hataları çözülerek düzen kararlılığı sağlandı.' },
+            { type: 'fix', description: 'Metin kanallarını boş, kullanılamaz bir sayfa olarak bırakan kalıcı bir hata düzeltildi. Sohbet görünümü artık tüm kanallar için doğru şekilde oluşturuluyor.' },
+            { type: 'fix', description: 'React, Next.js ve diğer paketler arasındaki tüm `ERESOLVE` çakışmaları çözülerek uygulama bağımlılıkları stabilize edildi.' },
+          ]
+        },
         {
           version: '1.8.9',
           date: 'Temmuz 2024',
