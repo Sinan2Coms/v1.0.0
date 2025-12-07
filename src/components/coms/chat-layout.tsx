@@ -64,6 +64,7 @@ const ChatLayoutWithVoice = ({
   messages,
   typingUsers,
   language,
+  setLanguage,
   showReactionLimitAlert,
   isSettingsOpen,
   isChangelogOpen,
@@ -693,6 +694,7 @@ export default function ChatLayout() {
     messages,
     typingUsers,
     language,
+    setLanguage,
     showReactionLimitAlert,
     isSettingsOpen,
     isChangelogOpen,
@@ -721,8 +723,7 @@ export default function ChatLayout() {
     setIsSettingsOpen,
     setIsChangelogOpen,
     setIsCreateChannelOpen,
-    setVoiceChannel,
-    setLanguage
+    setVoiceChannel
   };
 
   if (activeVoiceChannel) {
@@ -819,3 +820,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
