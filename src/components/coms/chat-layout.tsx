@@ -26,7 +26,7 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useParticipants, useTracks, AudioTrack, useRemoteParticipants } from '@livekit/components-react';
+import { useTracks, AudioTrack, useRemoteParticipants } from '@livekit/components-react';
 import { Track, type Participant } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
@@ -65,48 +65,45 @@ const VoiceParticipants = () => {
   )
 }
 
-function ChatLayoutWithVoice({
-  currentUser,
-  users,
-  channels,
-  selectedChat,
-  messages,
-  typingUsers,
-  language,
-  setLanguage,
-  showReactionLimitAlert,
-  isSettingsOpen,
-  isChangelogOpen,
-  isCreateChannelOpen,
-  activeVoiceChannel,
-  handleSelectChat,
-  stopTyping,
-  handleSendMessage,
-  handleDeleteMessage,
-  handleTyping,
-  handleSendFriendRequest,
-  handleCancelFriendRequest,
-  handleAcceptFriendRequest,
-  handleDeclineFriendRequest,
-  handleRemoveFriend,
-  handleBlockUser,
-  handleReaction,
-  handleUpdateProfile,
-  handleUpdateStatus,
-  handleJoinVoice,
-  handleOpenSettings,
-  handleOpenChangelog,
-  handleOpenCreateChannel,
-  handleCreateChannel,
-  setShowReactionLimitAlert,
-  setIsSettingsOpen,
-  setIsChangelogOpen,
-  setIsCreateChannelOpen,
-  setVoiceChannel,
-}: any) {
-  const allParticipants = useParticipants({
-    updateOnlyOn: [],
-  }).filter(p => p.sid);
+function ChatLayoutWithVoice(props: any) {
+  const {
+    currentUser,
+    users,
+    channels,
+    selectedChat,
+    messages,
+    typingUsers,
+    language,
+    isBlocked,
+    showReactionLimitAlert,
+    isSettingsOpen,
+    isChangelogOpen,
+    isCreateChannelOpen,
+    activeVoiceChannel,
+    handleSelectChat,
+    handleSendMessage,
+    handleDeleteMessage,
+    handleTyping,
+    handleSendFriendRequest,
+    handleCancelFriendRequest,
+    handleAcceptFriendRequest,
+    handleDeclineFriendRequest,
+    handleRemoveFriend,
+    handleBlockUser,
+    handleReaction,
+    handleUpdateProfile,
+    handleUpdateStatus,
+    handleJoinVoice,
+    handleOpenSettings,
+    handleOpenChangelog,
+    handleOpenCreateChannel,
+    handleCreateChannel,
+    setShowReactionLimitAlert,
+    setIsSettingsOpen,
+    setIsChangelogOpen,
+    setIsCreateChannelOpen,
+    setLanguage,
+  } = props;
 
   const t = translations[language as keyof typeof translations];
 
@@ -133,7 +130,6 @@ function ChatLayoutWithVoice({
                 onOpenChangelog={handleOpenChangelog}
                 onJoinVoice={handleJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
-                allParticipants={allParticipants}
                 onCreateChannel={handleOpenCreateChannel}
                 t={t}
             />
@@ -148,7 +144,7 @@ function ChatLayoutWithVoice({
                       onTyping={handleTyping}
                       typingUsers={typingUsers}
                       onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                      isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                      isBlocked={isBlocked}
                       t={t}
                       onReaction={handleReaction}
                       onDeleteMessage={handleDeleteMessage}
@@ -694,6 +690,8 @@ export default function ChatLayout() {
         </div>
     );
   }
+  
+  const isBlocked = !!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id));
 
   const allProps = {
     currentUser,
@@ -703,7 +701,7 @@ export default function ChatLayout() {
     messages,
     typingUsers,
     language,
-    setLanguage,
+    isBlocked,
     showReactionLimitAlert,
     isSettingsOpen,
     isChangelogOpen,
@@ -732,6 +730,7 @@ export default function ChatLayout() {
     setIsSettingsOpen,
     setIsChangelogOpen,
     setIsCreateChannelOpen,
+    setLanguage,
     setVoiceChannel
   };
 
@@ -772,7 +771,6 @@ export default function ChatLayout() {
                 onOpenChangelog={handleOpenChangelog}
                 onJoinVoice={handleJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
-                allParticipants={[]}
                 onCreateChannel={handleOpenCreateChannel}
                 t={t}
             />
@@ -786,7 +784,7 @@ export default function ChatLayout() {
                   onTyping={handleTyping}
                   typingUsers={typingUsers}
                   onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                  isBlocked={!!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id))}
+                  isBlocked={isBlocked}
                   t={t}
                   onReaction={handleReaction}
                   onDeleteMessage={handleDeleteMessage}

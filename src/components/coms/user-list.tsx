@@ -64,7 +64,6 @@ type UserListProps = {
   onCreateChannel: () => void;
   onJoinVoice: (channel: Channel) => void;
   activeVoiceChannel: Channel | null;
-  allParticipants: Participant[];
   t: typeof translations['en'];
 };
 
@@ -145,7 +144,7 @@ export function UserList({
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
     language, setLanguage, onOpenSettings, onOpenChangelog, onCreateChannel, onJoinVoice, activeVoiceChannel,
-    allParticipants, t
+    t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
   const [mounted, setMounted] = useState(false);
@@ -155,6 +154,9 @@ export function UserList({
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+  const allParticipants = useParticipants({
+    updateOnlyOn: [],
+  });
 
 
   const friendIds = currentUser.friends || [];
