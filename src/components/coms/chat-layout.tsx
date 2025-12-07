@@ -81,6 +81,9 @@ export default function ChatLayout() {
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [activeVoiceChannel, setVoiceChannel] = useState<Channel | null>(null);
+  const allParticipants = useParticipants({
+    updateOnlyOn: [],
+  }).filter(p => p.sid);
 
 
   useEffect(() => {
@@ -558,10 +561,6 @@ export default function ChatLayout() {
     );
   }
 
-  const allParticipants = useParticipants({
-    updateOnlyOn: [],
-  }).filter(p => p.sid);
-
   return (
     <SidebarProvider>
         <Sidebar>
@@ -669,3 +668,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
+
+    
