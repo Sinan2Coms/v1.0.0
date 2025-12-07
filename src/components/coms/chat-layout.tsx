@@ -26,8 +26,8 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useTracks, AudioTrack } from '@livekit/components-react';
-import { Track } from 'livekit-client';
+import { useTracks, AudioTrack, useParticipants } from '@livekit/components-react';
+import { Participant, Track } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
 function ChatWithLiveKitContext({
@@ -71,6 +71,13 @@ const RoomAudioRenderer = () => {
         </>
     );
 };
+
+const LayoutWithVoice = ({ children }: { children: (participants: Participant[]) => React.ReactNode }) => {
+    const allParticipants = useParticipants({
+        updateOnlyOn: [],
+    });
+    return <>{children(allParticipants)}</>
+}
 
 
 export default function ChatLayout() {
@@ -575,7 +582,7 @@ export default function ChatLayout() {
   
   const isBlocked = !!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id));
 
-  const layout = (
+  const renderLayout = (participants: Participant[] = []) => (
     <SidebarProvider>
         <Sidebar>
             <UserList
@@ -586,6 +593,7 @@ export default function ChatLayout() {
                 selectedChat={selectedChat}
                 users={users}
                 channels={channels}
+                allParticipants={participants}
                 onSendFriendRequest={handleSendFriendRequest}
                 onCancelFriendRequest={handleCancelFriendRequest}
                 onAcceptFriendRequest={handleAcceptFriendRequest}
@@ -666,10 +674,12 @@ export default function ChatLayout() {
         t={t}
       >
         <RoomAudioRenderer />
-        {layout}
+        <LayoutWithVoice>
+            {(participants) => renderLayout(participants)}
+        </LayoutWithVoice>
       </HeadlessLiveKit>
     );
   }
 
-  return layout;
+  return renderLayout();
 }

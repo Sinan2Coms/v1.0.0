@@ -38,7 +38,7 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useLocalParticipant, useParticipants } from '@livekit/components-react';
+import { useLocalParticipant } from '@livekit/components-react';
 import { Participant } from 'livekit-client';
 import { Separator } from '../ui/separator';
 
@@ -63,6 +63,7 @@ type UserListProps = {
   onCreateChannel: () => void;
   onJoinVoice: (channel: Channel) => void;
   activeVoiceChannel: Channel | null;
+  allParticipants: Participant[];
   t: typeof translations['en'];
 };
 
@@ -143,6 +144,7 @@ export function UserList({
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
     language, setLanguage, onOpenSettings, onOpenChangelog, onCreateChannel, onJoinVoice, activeVoiceChannel,
+    allParticipants = [],
     t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
@@ -154,10 +156,6 @@ export function UserList({
   const firestore = useFirestore();
   const router = useRouter();
 
-  const allParticipants = useParticipants({
-    updateOnlyOn: [],
-  });
-  
   const friendIds = currentUser.friends || [];
   const requestsSentIds = currentUser.friendRequestsSent || [];
   const requestsReceivedIds = currentUser.friendRequestsReceived || [];
