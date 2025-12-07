@@ -53,9 +53,9 @@
     "next": "16.0.7",
     "next-themes": "^0.3.0",
     "patch-package": "^8.0.0",
-    "react": "19.0.0-rc-de68d2f4-20240425",
+    "react": "19.0.0-rc-de68d2f4-20241204",
     "react-day-picker": "^8.10.1",
-    "react-dom": "19.0.0-rc-de68d2f4-20240425",
+    "react-dom": "19.0.0-rc-de68d2f4-20241204",
     "recharts": "^2.15.1",
     "tailwind-merge": "^3.0.1",
     "tailwindcss-animate": "^1.0.7"
