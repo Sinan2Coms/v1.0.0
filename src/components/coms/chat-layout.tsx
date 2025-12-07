@@ -623,7 +623,7 @@ export default function ChatLayout() {
     onJoinVoice: handleJoinVoice, activeVoiceChannel, t, onCreateChannel: handleOpenCreateChannel
   };
 
-  const chatView = (
+  const renderChatView = () => (
     <ChatView
         chat={selectedChat}
         messages={messages}
@@ -651,7 +651,7 @@ export default function ChatLayout() {
           t={t}
         >
             <ChatWithLiveKitContext {...userListProps} onSelectChat={handleSelectChat}>
-                {chatView}
+                {renderChatView()}
             </ChatWithLiveKitContext>
         </HeadlessLiveKit>
       ) : (
@@ -659,7 +659,7 @@ export default function ChatLayout() {
             <UserList {...userListProps} allParticipants={[]} onSelectChat={handleSelectChat} />
             <SidebarInset>
                 <main className='flex-1 flex min-h-0'>
-                   {chatView}
+                   {renderChatView()}
                 </main>
             </SidebarInset>
         </Sidebar>
@@ -699,7 +699,5 @@ export default function ChatLayout() {
     </SidebarProvider>
   );
 }
-
-    
 
     
