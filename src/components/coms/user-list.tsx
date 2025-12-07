@@ -38,7 +38,7 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useLocalParticipant, useParticipants } from '@livekit/components-react';
+import { useLocalParticipant, useParticipants, AudioTrack } from '@livekit/components-react';
 import { Participant } from 'livekit-client';
 import { useAudioActivity } from '@/hooks/use-audio-activity';
 import { Separator } from '../ui/separator';
@@ -95,6 +95,7 @@ function VoiceParticipant({ participant }: { participant: Participant }) {
             </Avatar>
             <span className="truncate flex-1 text-sm">{name}</span>
             {isMicrophoneEnabled ? <Mic className="h-4 w-4 text-muted-foreground" /> : <MicOff className="h-4 w-4 text-red-500" />}
+            <AudioTrack participant={participant} />
         </div>
     )
 }
@@ -154,11 +155,9 @@ export function UserList({
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
-  const allParticipants = useParticipants({
-    updateOnlyOn: [],
-  });
-
-
+  
+  const allParticipants = useParticipants({ updateOnlyOn: [] });
+  
   const friendIds = currentUser.friends || [];
   const requestsSentIds = currentUser.friendRequestsSent || [];
   const requestsReceivedIds = currentUser.friendRequestsReceived || [];
