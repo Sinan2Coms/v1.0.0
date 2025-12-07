@@ -26,8 +26,8 @@ import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import HeadlessLiveKit from '../livekit/headless-livekit';
 import { ScreenShareView } from '../livekit/livekit-room';
-import { useTracks, useParticipants } from '@livekit/components-react';
-import { Track, Participant } from 'livekit-client';
+import { useTracks, AudioTrack } from '@livekit/components-react';
+import { Track } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
 
 function ChatWithLiveKitContext({
@@ -56,133 +56,21 @@ function ChatWithLiveKitContext({
     );
 }
 
-function ChatLayoutWithVoice(props: any) {
-  const {
-    currentUser,
-    users,
-    channels,
-    selectedChat,
-    messages,
-    typingUsers,
-    language,
-    isBlocked,
-    showReactionLimitAlert,
-    isSettingsOpen,
-    isChangelogOpen,
-    isCreateChannelOpen,
-    activeVoiceChannel,
-    handleSelectChat,
-    handleSendMessage,
-    handleDeleteMessage,
-    handleTyping,
-    handleSendFriendRequest,
-    handleCancelFriendRequest,
-    handleAcceptFriendRequest,
-    handleDeclineFriendRequest,
-    handleRemoveFriend,
-    handleBlockUser,
-    handleReaction,
-    handleUpdateProfile,
-    handleUpdateStatus,
-    handleJoinVoice,
-    handleOpenSettings,
-    handleOpenChangelog,
-    handleOpenCreateChannel,
-    handleCreateChannel,
-    setShowReactionLimitAlert,
-    setIsSettingsOpen,
-    setIsChangelogOpen,
-    setIsCreateChannelOpen,
-    setLanguage,
-  } = props;
-
-  const t = translations[language as keyof typeof translations];
-  const allParticipants = useParticipants({ updateOnlyOn: [] });
-
-
-  return (
-    <SidebarProvider>
-        <Sidebar>
-            <UserList
-                currentUser={currentUser}
-                onUpdateProfile={handleUpdateProfile}
-                onUpdateStatus={handleUpdateStatus}
-                onSelectChat={handleSelectChat}
-                selectedChat={selectedChat}
-                users={users}
-                channels={channels}
-                onSendFriendRequest={handleSendFriendRequest}
-                onCancelFriendRequest={handleCancelFriendRequest}
-                onAcceptFriendRequest={handleAcceptFriendRequest}
-                onDeclineFriendRequest={handleDeclineFriendRequest}
-                onRemoveFriend={handleRemoveFriend}
-                onBlockUser={handleBlockUser}
-                language={language}
-                setLanguage={setLanguage}
-                onOpenSettings={handleOpenSettings}
-                onOpenChangelog={handleOpenChangelog}
-                onJoinVoice={handleJoinVoice}
-                activeVoiceChannel={activeVoiceChannel}
-                onCreateChannel={handleOpenCreateChannel}
-                allParticipants={allParticipants}
-                t={t}
-            />
-        </Sidebar>
-        <SidebarInset>
-            <main className='flex-1 flex min-h-0'>
-              <ChatWithLiveKitContext>
-                  <ChatView
-                      chat={selectedChat}
-                      messages={messages}
-                      onSendMessage={handleSendMessage}
-                      onTyping={handleTyping}
-                      typingUsers={typingUsers}
-                      onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                      isBlocked={isBlocked}
-                      t={t}
-                      onReaction={handleReaction}
-                      onDeleteMessage={handleDeleteMessage}
-                      allUsers={[currentUser, ...users]}
-                      currentUserId={currentUser.uid}
-                  />
-              </ChatWithLiveKitContext>
-            </main>
-        </SidebarInset>
-      
-      <AlertDialog open={showReactionLimitAlert} onOpenChange={setShowReactionLimitAlert}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.reactionLimitTitle}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t.reactionLimitDesc}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => setShowReactionLimitAlert(false)}>
-              Ok
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <SettingsDialog
-        open={isSettingsOpen}
-        onOpenChange={setIsSettingsOpen}
-        t={t}
-      />
-      <ChangelogDialog
-        open={isChangelogOpen}
-        onOpenChange={setIsChangelogOpen}
-        t={t}
-      />
-      <CreateChannelDialog
-        open={isCreateChannelOpen}
-        onOpenChange={setIsCreateChannelOpen}
-        onCreate={handleCreateChannel}
-        t={t}
-      />
-    </SidebarProvider>
-  )
-}
+const RoomAudioRenderer = () => {
+    const tracks = useTracks(
+        [
+            { source: Track.Source.Microphone, withPlaceholder: false },
+        ],
+        { onlySubscribed: true },
+    );
+    return (
+        <>
+            {tracks.map((trackRef) => (
+                <AudioTrack key={trackRef.publication.trackSid} trackRef={trackRef} />
+            ))}
+        </>
+    );
+};
 
 
 export default function ChatLayout() {
@@ -687,59 +575,7 @@ export default function ChatLayout() {
   
   const isBlocked = !!(currentUser && selectedChat && selectedChat.type !== 'channel' && currentUser.blockedUsers?.includes(selectedChat.id));
 
-  const allProps = {
-    currentUser,
-    users,
-    channels,
-    selectedChat,
-    messages,
-    typingUsers,
-    language,
-    isBlocked,
-    showReactionLimitAlert,
-    isSettingsOpen,
-    isChangelogOpen,
-    isCreateChannelOpen,
-    activeVoiceChannel,
-    handleSelectChat,
-    handleSendMessage,
-    handleDeleteMessage,
-    handleTyping,
-    handleSendFriendRequest,
-    handleCancelFriendRequest,
-    handleAcceptFriendRequest,
-    handleDeclineFriendRequest,
-    handleRemoveFriend,
-    handleBlockUser,
-    handleReaction,
-    handleUpdateProfile,
-    handleUpdateStatus,
-    handleJoinVoice,
-    handleOpenSettings,
-    handleOpenChangelog,
-    handleOpenCreateChannel,
-    handleCreateChannel,
-    setShowReactionLimitAlert,
-    setIsSettingsOpen,
-    setIsChangelogOpen,
-    setIsCreateChannelOpen,
-    setLanguage,
-  };
-
-  if (activeVoiceChannel) {
-    return (
-      <HeadlessLiveKit
-        user={currentUser}
-        roomName={activeVoiceChannel.id}
-        onLeave={() => setVoiceChannel(null)}
-        t={t}
-      >
-        <ChatLayoutWithVoice {...allProps} />
-      </HeadlessLiveKit>
-    );
-  }
-
-  return (
+  const layout = (
     <SidebarProvider>
         <Sidebar>
             <UserList
@@ -763,26 +599,27 @@ export default function ChatLayout() {
                 onJoinVoice={handleJoinVoice}
                 activeVoiceChannel={activeVoiceChannel}
                 onCreateChannel={handleOpenCreateChannel}
-                allParticipants={[]}
                 t={t}
             />
         </Sidebar>
         <SidebarInset>
             <main className='flex-1 flex min-h-0'>
-              <ChatView
-                  chat={selectedChat}
-                  messages={messages}
-                  onSendMessage={handleSendMessage}
-                  onTyping={handleTyping}
-                  typingUsers={typingUsers}
-                  onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
-                  isBlocked={isBlocked}
-                  t={t}
-                  onReaction={handleReaction}
-                  onDeleteMessage={handleDeleteMessage}
-                  allUsers={[currentUser, ...users]}
-                  currentUserId={currentUser.uid}
-              />
+              <ChatWithLiveKitContext>
+                  <ChatView
+                      chat={selectedChat}
+                      messages={messages}
+                      onSendMessage={handleSendMessage}
+                      onTyping={handleTyping}
+                      typingUsers={typingUsers}
+                      onBlockUser={selectedChat?.type !== 'channel' ? () => handleBlockUser(selectedChat as User) : undefined}
+                      isBlocked={isBlocked}
+                      t={t}
+                      onReaction={handleReaction}
+                      onDeleteMessage={handleDeleteMessage}
+                      allUsers={[currentUser, ...users]}
+                      currentUserId={currentUser.uid}
+                  />
+              </ChatWithLiveKitContext>
             </main>
         </SidebarInset>
       
@@ -819,4 +656,20 @@ export default function ChatLayout() {
       />
     </SidebarProvider>
   );
+
+  if (activeVoiceChannel) {
+    return (
+      <HeadlessLiveKit
+        user={currentUser}
+        roomName={activeVoiceChannel.id}
+        onLeave={() => setVoiceChannel(null)}
+        t={t}
+      >
+        <RoomAudioRenderer />
+        {layout}
+      </HeadlessLiveKit>
+    );
+  }
+
+  return layout;
 }

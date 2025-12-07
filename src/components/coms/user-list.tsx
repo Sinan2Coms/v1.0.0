@@ -38,7 +38,7 @@ import { useAuth, useUser, useFirestore } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
-import { useLocalParticipant, AudioTrack } from '@livekit/components-react';
+import { useLocalParticipant, useParticipants } from '@livekit/components-react';
 import { Participant } from 'livekit-client';
 import { Separator } from '../ui/separator';
 
@@ -63,7 +63,6 @@ type UserListProps = {
   onCreateChannel: () => void;
   onJoinVoice: (channel: Channel) => void;
   activeVoiceChannel: Channel | null;
-  allParticipants: Participant[];
   t: typeof translations['en'];
 };
 
@@ -95,7 +94,6 @@ function VoiceParticipant({ participant }: { participant: Participant }) {
             </Avatar>
             <span className="truncate flex-1 text-sm">{name}</span>
             {isMicrophoneEnabled ? <Mic className="h-4 w-4 text-muted-foreground" /> : <MicOff className="h-4 w-4 text-red-500" />}
-            <AudioTrack participant={participant} />
         </div>
     )
 }
@@ -145,7 +143,6 @@ export function UserList({
     selectedChat, onSelectChat, onSendFriendRequest, onCancelFriendRequest, 
     onAcceptFriendRequest, onDeclineFriendRequest, onRemoveFriend, onBlockUser,
     language, setLanguage, onOpenSettings, onOpenChangelog, onCreateChannel, onJoinVoice, activeVoiceChannel,
-    allParticipants,
     t
 }: UserListProps) {
   const { setTheme, theme } = useTheme()
@@ -156,6 +153,10 @@ export function UserList({
   const auth = useAuth();
   const firestore = useFirestore();
   const router = useRouter();
+
+  const allParticipants = useParticipants({
+    updateOnlyOn: [],
+  });
   
   const friendIds = currentUser.friends || [];
   const requestsSentIds = currentUser.friendRequestsSent || [];
