@@ -43,6 +43,15 @@ export const translations = {
       badgeUpdate: 'Update',
       changelog: [
         {
+          version: '1.9.1',
+          date: 'July 2024',
+          changes: [
+            { "type": "fix", "description": "Resolved all critical LiveKit context errors ('No room provided', 'No TrackRef') that caused the application to crash when joining a voice channel." },
+            { "type": "update", "description": "Completely refactored the voice chat and screen sharing architecture for significantly improved stability and reliability." },
+            { "type": "fix", "description": "Ensured that multi-user voice and screen sharing sessions are now stable and functional between multiple browsers without client-side exceptions." }
+          ]
+        },
+        {
           version: '1.9.0',
           date: 'July 2024',
           changes: [
@@ -283,6 +292,15 @@ export const translations = {
       badgeFix: 'Düzeltme',
       badgeUpdate: 'Güncelleme',
       changelog: [
+        {
+          version: '1.9.1',
+          date: 'Temmuz 2024',
+          changes: [
+            { "type": "fix", "description": "Sesli bir sohbete katılırken uygulamanın çökmesine neden olan tüm kritik LiveKit bağlam hataları ('No room provided', 'No TrackRef') çözüldü." },
+            { "type": "update", "description": "Sesli sohbet ve ekran paylaşımı mimarisi, önemli ölçüde geliştirilmiş kararlılık ve güvenilirlik için tamamen yeniden düzenlendi." },
+            { "type": "fix", "description": "Çok kullanıcılı sesli ve ekran paylaşımı oturumlarının artık istemci tarafı istisnaları olmadan birden fazla tarayıcı arasında kararlı ve işlevsel olması sağlandı." }
+          ]
+        },
         {
           version: '1.9.0',
           date: 'Temmuz 2024',
