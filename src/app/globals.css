@@ -133,4 +133,14 @@ body {
     background-size: 200% 100%;
     animation: shimmer 5s linear infinite;
   }
+  .dark .shimmer-text {
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--foreground)) 0%,
+      hsl(var(--foreground)) 40%,
+      hsl(var(--muted)) 50%,
+      hsl(var(--foreground)) 60%,
+      hsl(var(--foreground)) 100%
+    );
+  }
 }
