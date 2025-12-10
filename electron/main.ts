@@ -1,8 +1,12 @@
 
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, shell, ipcMain } from 'electron';
 import path from 'path';
 import { format } from 'url';
 import isDev from 'electron-is-dev';
+import { AccessToken } from 'livekit-server-sdk';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 // The built directory structure
 //
@@ -52,6 +56,34 @@ function createWindow() {
     win.webContents.openDevTools();
   }
 }
+
+// Handle LiveKit token generation
+ipcMain.handle('get-livekit-token', async (event, { room, username }) => {
+  try {
+    const apiKey = process.env.LIVEKIT_API_KEY;
+    const apiSecret = process.env.LIVEKIT_API_SECRET;
+    const wsUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
+
+    if (!apiKey || !apiSecret || !wsUrl) {
+      throw new Error('Server-side LiveKit environment variables are not set.');
+    }
+
+    const at = new AccessToken(apiKey, apiSecret, {
+      identity: username,
+      // ttl: '10m', // Can be useful
+    });
+
+    at.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true });
+
+    const token = await at.toJwt();
+    return { token };
+  } catch (error: any) {
+    console.error('Error generating LiveKit token:', error);
+    // It's better to return an error object than to throw here
+    return { error: error.message || 'Failed to generate token' };
+  }
+});
+
 
 app.whenReady().then(createWindow);
 

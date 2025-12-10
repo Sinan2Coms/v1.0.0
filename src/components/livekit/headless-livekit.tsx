@@ -15,6 +15,15 @@ interface HeadlessLiveKitProps {
   children?: React.ReactNode;
 }
 
+// Extend the window type to include our preload API
+declare global {
+  interface Window {
+    electronAPI: {
+      getLiveKitToken: (args: { room: string, username: string }) => Promise<{ token?: string, error?: string }>
+    }
+  }
+}
+
 export default function HeadlessLiveKit({
   user,
   roomName,
@@ -28,19 +37,36 @@ export default function HeadlessLiveKit({
   useEffect(() => {
     (async () => {
       try {
-        const resp = await fetch(
-          `/api/livekit?room=${roomName}&username=${user.displayName}`
-        );
-        if (!resp.ok) {
-            throw new Error('Failed to fetch token');
+        // Check if we are in an Electron environment
+        if (window.electronAPI) {
+          console.log('Electron environment detected, using IPC for token.');
+          const data = await window.electronAPI.getLiveKitToken({
+            room: roomName,
+            username: user.displayName
+          });
+
+          if (data.error) {
+            throw new Error(data.error);
+          }
+          if (data.token) {
+            setToken(data.token);
+          } else {
+            throw new Error('Token was not returned from main process.');
+          }
+        } else {
+           console.error('Non-Electron environment detected. LiveKit token fetching is not supported in a static web build.');
+           toast({
+                title: "Feature Not Available",
+                description: "Voice and video features are only available in the desktop application.",
+                variant: "destructive"
+           });
+           if(onLeave) onLeave();
         }
-        const data = await resp.json();
-        setToken(data.token);
-      } catch (e) {
+      } catch (e: any) {
         console.error(e);
         toast({
-            title: t.featureUnderConstructionTitle,
-            description: t.featureUnderConstructionDesc,
+            title: "LiveKit Connection Failed",
+            description: e.message || 'Could not get connection token.',
             variant: "destructive"
         })
         if (onLeave) {
@@ -51,7 +77,6 @@ export default function HeadlessLiveKit({
   }, [roomName, user.displayName, t, toast, onLeave]);
 
   if (token === '') {
-    // We can show a small loading indicator or nothing at all
     return null;
   }
 
@@ -70,7 +95,7 @@ export default function HeadlessLiveKit({
       token={token}
       serverUrl={process.env.NEXT_PUBLIC_LIVEKIT_URL}
       onDisconnected={onLeave}
-      connectOptions={{...roomOptions, metadata: JSON.stringify({ name: user.displayName, photoURL: user.photoURL })}}
+      connectOptions={{ metadata: JSON.stringify({ name: user.displayName, photoURL: user.photoURL }) }}
       options={roomOptions}
     >
         {children}
