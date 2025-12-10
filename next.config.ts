@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     ignoreDuringBuilds: true,
   },
   images: {
+    unoptimized: true, // Required for Electron export
     remotePatterns: [
       {
         protocol: 'https',
@@ -34,7 +35,9 @@ const nextConfig: NextConfig = {
   webpack: (config) => {
     config.externals.push('livekit-server-sdk');
     return config;
-    },
+  },
+  // Add the following line to ensure compatibility with Electron
+  output: 'export',
 };
 
 export default nextConfig;
