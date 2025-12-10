@@ -1,6 +1,7 @@
 {
   "name": "coms-desktop",
   "version": "1.0.0",
+  "homepage": "./",
   "private": true,
   "main": "dist-electron/main.js",
   "scripts": {
