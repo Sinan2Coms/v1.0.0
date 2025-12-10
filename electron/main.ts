@@ -6,7 +6,8 @@ import isDev from 'electron-is-dev';
 import { AccessToken } from 'livekit-server-sdk';
 import dotenv from 'dotenv';
 
-dotenv.config();
+dotenv.config({ path: path.join(app.getAppPath(), '.env') });
+
 
 // The built directory structure
 //

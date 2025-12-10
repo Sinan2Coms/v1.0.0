@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
   },
   // Add the following line to ensure compatibility with Electron
   output: 'export',
+  distDir: 'dist'
 };
 
 export default nextConfig;
