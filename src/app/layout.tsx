@@ -3,6 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme-provider';
 import { FirebaseClientProvider } from '@/firebase';
+import { AudioProvider } from '@/hooks/use-audio';
 
 export const metadata: Metadata = {
   title: 'COMS',
@@ -29,7 +30,9 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <FirebaseClientProvider>
-            {children}
+            <AudioProvider>
+              {children}
+            </AudioProvider>
             <Toaster />
           </FirebaseClientProvider>
         </ThemeProvider>

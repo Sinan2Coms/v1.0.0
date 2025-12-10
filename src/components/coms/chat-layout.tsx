@@ -29,7 +29,8 @@ import { ScreenShareView } from '../livekit/livekit-room';
 import { useTracks, AudioTrack, useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
-import { playJoinVoiceSound, playLeaveVoiceSound, playMessageReceivedSound } from '@/lib/sounds';
+import { useAudio } from '@/hooks/use-audio';
+
 
 function MainView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, t, onReaction, onDeleteMessage, allUsers, currentUserId }: any) {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
@@ -106,6 +107,7 @@ export default function ChatLayout() {
   const { user: authUser } = useUser();
   const firestore = useFirestore();
   const storage = getStorage();
+  const { playSound } = useAudio();
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [users, setUsers] = useState<User[]>([]);
@@ -208,7 +210,7 @@ export default function ChatLayout() {
         if (!isFirstMessageLoad.current && newMessages.length > 0) {
             const latestMessage = newMessages[newMessages.length - 1];
             if (latestMessage.senderId !== authUser?.uid) {
-                playMessageReceivedSound();
+                playSound('message');
             }
         }
         
@@ -253,7 +255,7 @@ export default function ChatLayout() {
         isFirstMessageLoad.current = true;
     };
 
-  }, [firestore, selectedChat, users, authUser]);
+  }, [firestore, selectedChat, users, authUser, playSound]);
 
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
@@ -576,10 +578,10 @@ export default function ChatLayout() {
     }
     if (activeVoiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
-        playLeaveVoiceSound();
+        playSound('leave');
     } else {
         setVoiceChannel(channel);
-        playJoinVoiceSound();
+        playSound('join');
     }
   };
 
@@ -709,7 +711,7 @@ export default function ChatLayout() {
         roomName={activeVoiceChannel.id}
         onLeave={() => {
           setVoiceChannel(null);
-          playLeaveVoiceSound();
+          playSound('leave');
         }}
         t={t}
       >

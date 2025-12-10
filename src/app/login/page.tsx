@@ -26,7 +26,8 @@ import { useTheme } from 'next-themes';
 import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
-import { playLoginSound } from '@/lib/sounds';
+import { useAudio } from '@/hooks/use-audio';
+
 
 export default function LoginPage() {
   const [language, setLanguage] = useState('en');
@@ -38,6 +39,7 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const { playSound } = useAudio();
 
   useEffect(() => {
     setMounted(true);
@@ -48,7 +50,7 @@ export default function LoginPage() {
     if (!auth) return;
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      playLoginSound();
+      playSound('login');
       router.push('/');
     } catch (error: any) {
       toast({
@@ -64,7 +66,7 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      playLoginSound();
+      playSound('login');
       router.push('/');
     } catch (error: any) {
       toast({
