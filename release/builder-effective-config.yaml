@@ -1,0 +1,10 @@
+directories:
+  output: release
+  buildResources: assets
+appId: com.coms.desktop
+productName: COMS
+files:
+  - filter:
+      - dist/**/*
+      - electron/**/*
+electronVersion: 31.7.7
