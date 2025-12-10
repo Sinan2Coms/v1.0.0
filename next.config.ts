@@ -36,9 +36,6 @@ const nextConfig: NextConfig = {
     config.externals.push('livekit-server-sdk');
     return config;
   },
-  // Add the following line to ensure compatibility with Electron
-  output: 'export',
-  distDir: 'dist'
 };
 
 export default nextConfig;

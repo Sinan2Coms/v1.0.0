@@ -1,7 +1,6 @@
 
 import { defineConfig } from 'vite';
 import electron from 'vite-plugin-electron';
-import path from 'path';
 
 export default defineConfig({
   plugins: [
@@ -20,8 +19,4 @@ export default defineConfig({
       },
     ]),
   ],
-  build: {
-    outDir: 'dist-electron',
-    emptyOutDir: false, // Important: Prevent Vite from clearing the 'dist' directory
-  },
 });
