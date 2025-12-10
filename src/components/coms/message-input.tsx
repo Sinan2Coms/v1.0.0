@@ -144,15 +144,16 @@ export function MessageInput({ onSendMessage, onTyping, disabled, t }: MessageIn
                 GIF
             </Button>
             <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
-                <Send className="h-5 w-5" />
+                <StickyNote className="h-5 w-5" />
             </Button>
             <Button type='button' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled}>
                 <Smile className="h-5 w-5" />
+            </Button>
+            <Button type='submit' variant="ghost" size="icon" className="rounded-full w-9 h-9" disabled={disabled || (!content.trim() && !imageFile)}>
+                <Send className="h-5 w-5" />
             </Button>
         </div>
       </form>
     </div>
   );
 }
-
-    

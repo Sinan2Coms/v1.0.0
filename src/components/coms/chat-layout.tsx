@@ -29,6 +29,7 @@ import { ScreenShareView } from '../livekit/livekit-room';
 import { useTracks, AudioTrack, useParticipants } from '@livekit/components-react';
 import { Participant, Track } from 'livekit-client';
 import { CreateChannelDialog } from './create-channel-dialog';
+import { playJoinVoiceSound, playLeaveVoiceSound, playMessageReceivedSound } from '@/lib/sounds';
 
 function MainView({ chat, messages, onSendMessage, onTyping, typingUsers, onBlockUser, isBlocked, t, onReaction, onDeleteMessage, allUsers, currentUserId }: any) {
     const screenShareTracks = useTracks([Track.Source.ScreenShare]);
@@ -183,9 +184,11 @@ export default function ChatLayout() {
 
   }, [firestore, authUser]);
 
+  const isFirstMessageLoad = useRef(true);
   useEffect(() => {
     if (!firestore || !selectedChat) {
       setMessages([]);
+      isFirstMessageLoad.current = true;
       return;
     }
 
@@ -203,7 +206,19 @@ export default function ChatLayout() {
                 timestamp: data.timestamp
             } as Message;
         });
+
+        if (!isFirstMessageLoad.current && fetchedMessages.length > messages.length) {
+            const newMessage = fetchedMessages[fetchedMessages.length - 1];
+            if (newMessage.senderId !== authUser?.uid) {
+                playMessageReceivedSound();
+            }
+        }
+        
         setMessages(fetchedMessages);
+        
+        if (isFirstMessageLoad.current) {
+            isFirstMessageLoad.current = false;
+        }
     });
 
     const typingDocRef = doc(firestore, 'typing', selectedChat.id);
@@ -234,9 +249,10 @@ export default function ChatLayout() {
     return () => {
         unsubMessages();
         unsubTyping();
+        isFirstMessageLoad.current = true;
     };
 
-  }, [firestore, selectedChat, users, authUser]);
+  }, [firestore, selectedChat, users, authUser, messages.length]);
 
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
@@ -559,8 +575,10 @@ export default function ChatLayout() {
     }
     if (activeVoiceChannel?.id === channel.id) {
         setVoiceChannel(null); // Leave if already in it
+        playLeaveVoiceSound();
     } else {
         setVoiceChannel(channel);
+        playJoinVoiceSound();
     }
   };
 
@@ -688,7 +706,10 @@ export default function ChatLayout() {
       <HeadlessLiveKit
         user={currentUser}
         roomName={activeVoiceChannel.id}
-        onLeave={() => setVoiceChannel(null)}
+        onLeave={() => {
+          setVoiceChannel(null);
+          playLeaveVoiceSound();
+        }}
         t={t}
       >
         <RoomAudioRenderer />

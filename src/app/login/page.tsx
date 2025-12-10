@@ -26,6 +26,7 @@ import { useTheme } from 'next-themes';
 import { useAuth } from '@/firebase';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
+import { playLoginSound } from '@/lib/sounds';
 
 export default function LoginPage() {
   const [language, setLanguage] = useState('en');
@@ -46,6 +47,7 @@ export default function LoginPage() {
     e.preventDefault();
     try {
       await signInWithEmailAndPassword(auth, email, password);
+      playLoginSound();
       router.push('/');
     } catch (error: any) {
       toast({
@@ -60,6 +62,7 @@ export default function LoginPage() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
+      playLoginSound();
       router.push('/');
     } catch (error: any) {
       toast({
