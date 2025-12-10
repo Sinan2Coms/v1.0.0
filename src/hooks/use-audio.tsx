@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useRef, useEffect } from 'react';
 
 type SoundType = 'login' | 'message' | 'join' | 'leave';
 
@@ -17,55 +17,44 @@ const soundFiles: Record<SoundType, string> = {
   leave: '/sounds/leave.mp3',
 };
 
-const soundDebounce: { [key: string]: boolean } = {};
+// A simple in-memory debounce store
+const soundDebounce: { [key in SoundType]?: boolean } = {};
 
 export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const [soundToPlay, setSoundToPlay] = useState<SoundType | null>(null);
+  const audioElementsRef = useRef<Record<SoundType, HTMLAudioElement>>({} as any);
 
+  // Pre-load audio elements when the component mounts
   useEffect(() => {
-    // Create a single, reusable Audio element.
-    audioRef.current = new Audio();
-    audioRef.current.volume = 0.5;
-
-    // A cleanup function to ensure we don't have dangling audio elements.
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-    };
+    Object.keys(soundFiles).forEach(key => {
+      const soundKey = key as SoundType;
+      const audio = new Audio(soundFiles[soundKey]);
+      audio.volume = 0.5;
+      audioElementsRef.current[soundKey] = audio;
+    });
   }, []);
 
-  useEffect(() => {
-    if (soundToPlay && audioRef.current) {
-      // Set the source for the sound to play
-      audioRef.current.src = soundFiles[soundToPlay];
-      
-      // Play the sound
-      audioRef.current.play().catch(error => {
-        // This catch block is important to handle browsers' autoplay policies.
-        // The user must interact with the document first.
-        // We log it quietly, as it's an expected browser behavior.
-        console.warn(`Could not play sound "${soundToPlay}":`, error.message);
+  const playSound = (sound: SoundType) => {
+    // Debounce message sounds to prevent spamming
+    if (sound === 'message') {
+      if (soundDebounce.message) return;
+      soundDebounce.message = true;
+      setTimeout(() => {
+        delete soundDebounce.message;
+      }, 500); // 500ms debounce for message sounds
+    }
+
+    const audioElement = audioElementsRef.current[sound];
+
+    if (audioElement) {
+      // Ensure we rewind the audio to the start if it's already playing
+      audioElement.currentTime = 0;
+      audioElement.play().catch(error => {
+        // This is a common browser restriction if the user hasn't interacted with the page yet.
+        // We can log it quietly.
+        console.warn(`Could not play sound "${sound}":`, error.message);
       });
-
-      // Reset the state so the same sound can be triggered again
-      setSoundToPlay(null);
     }
-  }, [soundToPlay]);
-
-  const playSound = useCallback((sound: SoundType) => {
-    const debounceMs = sound === 'message' ? 300 : 0;
-    if (debounceMs > 0) {
-        if (soundDebounce[sound]) return;
-        soundDebounce[sound] = true;
-        setTimeout(() => {
-            delete soundDebounce[sound];
-        }, debounceMs);
-    }
-    setSoundToPlay(sound);
-  }, []);
+  };
 
   return (
     <AudioContext.Provider value={{ playSound }}>
