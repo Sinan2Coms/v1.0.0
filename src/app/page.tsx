@@ -1,3 +1,5 @@
+"use client";
+
 import AppLayout from "./app-layout";
 import ChatLayout from '@/components/coms/chat-layout';
 
