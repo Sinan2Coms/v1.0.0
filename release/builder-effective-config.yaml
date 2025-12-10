@@ -7,4 +7,6 @@ files:
   - filter:
       - dist/**/*
       - dist-electron/**/*
+win:
+  target: nsis
 electronVersion: 31.7.7
