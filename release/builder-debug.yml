@@ -4,7 +4,7 @@ x64:
     - '!assets{,/**/*}'
     - '!release{,/**/*}'
     - dist/**/*
-    - electron/**/*
+    - dist-electron/**/*
     - package.json
     - '!**/*.{iml,hprof,orig,pyc,pyo,rbc,swp,csproj,sln,suo,xproj,cc,d.ts,mk,a,o,forge-meta,pdb}'
     - '!**/._*'
@@ -16,4 +16,4 @@ x64:
   nodeModuleFilePatterns:
     - '**/*'
     - dist/**/*
-    - electron/**/*
+    - dist-electron/**/*

@@ -6,5 +6,5 @@ productName: COMS
 files:
   - filter:
       - dist/**/*
-      - electron/**/*
+      - dist-electron/**/*
 electronVersion: 31.7.7

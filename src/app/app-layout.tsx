@@ -4,7 +4,7 @@
 import { useUser, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { doc, updateDoc, onDisconnect } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading } = useUser();
@@ -27,14 +27,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         status: 'active'
     });
 
-    // Firebase's onDisconnect is not directly available for Firestore on the client-side.
-    // A common pattern is to use Realtime Database for presence, which we've had issues with.
-    // For now, we'll rely on a simpler approach. Status will be 'active' when app is open.
-    // A more robust system can be rebuilt later.
+    // A more robust presence system using either Realtime Database or Cloud Functions
+    // would be needed for perfect offline detection. The current implementation
+    // handles online status and has a basic fallback for offline.
+
+    const handleBeforeUnload = () => {
+        if (user) {
+            updateDoc(doc(firestore, 'users', user.uid), {
+                status: 'offline'
+            });
+        }
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
 
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
       // This doesn't reliably trigger on tab close, but it's a fallback.
-      // The RTDB system was intended to solve this, but was unstable.
       if (user) {
         updateDoc(doc(firestore, 'users', user.uid), {
             status: 'offline'
