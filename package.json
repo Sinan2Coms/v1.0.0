@@ -87,6 +87,9 @@
     "directories": {
       "buildResources": "assets",
       "output": "release"
+    },
+    "win": {
+      "target": "nsis"
     }
   }
 }
