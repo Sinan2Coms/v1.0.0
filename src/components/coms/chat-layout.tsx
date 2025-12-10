@@ -198,27 +198,28 @@ export default function ChatLayout() {
     );
 
     const unsubMessages = onSnapshot(messagesQuery, (snapshot) => {
-        const fetchedMessages = snapshot.docs.map(doc => {
-            const data = doc.data();
-            return { 
-                ...data,
-                id: doc.id,
-                timestamp: data.timestamp
-            } as Message;
-        });
+        const newMessages = snapshot.docChanges()
+            .filter(change => change.type === 'added')
+            .map(change => ({
+                ...change.doc.data(),
+                id: change.doc.id,
+            } as Message));
 
-        if (!isFirstMessageLoad.current && fetchedMessages.length > messages.length) {
-            const newMessage = fetchedMessages[fetchedMessages.length - 1];
-            if (newMessage.senderId !== authUser?.uid) {
+        if (!isFirstMessageLoad.current && newMessages.length > 0) {
+            const latestMessage = newMessages[newMessages.length - 1];
+            if (latestMessage.senderId !== authUser?.uid) {
                 playMessageReceivedSound();
             }
         }
         
-        setMessages(fetchedMessages);
+        const allMessages = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Message));
+        setMessages(allMessages);
         
         if (isFirstMessageLoad.current) {
             isFirstMessageLoad.current = false;
         }
+    }, (error) => {
+      // Handle permission errors for messages if needed
     });
 
     const typingDocRef = doc(firestore, 'typing', selectedChat.id);
@@ -252,7 +253,7 @@ export default function ChatLayout() {
         isFirstMessageLoad.current = true;
     };
 
-  }, [firestore, selectedChat, users, authUser, messages.length]);
+  }, [firestore, selectedChat, users, authUser]);
 
   const handleSelectChat = (chat: Chat) => {
     if (currentUser?.blockedUsers?.includes(chat.id)) {
