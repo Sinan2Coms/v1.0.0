@@ -31,6 +31,10 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  webpack: (config) => {
+    config.externals.push('livekit-server-sdk');
+    return config;
+  },
 };
 
 export default nextConfig;
