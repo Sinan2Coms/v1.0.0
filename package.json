@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "electron:dev": "tsc --project electron/tsconfig.json --watch"
+    "electron:dev": "electron ."
   },
   "dependencies": {
     "@genkit-ai/google-genai": "^1.20.0",
@@ -88,6 +88,16 @@
     },
     "win": {
       "target": "nsis"
-    }
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "extraResources": [
+      {
+        "from": "node_modules/electron-wix-msi/lib/custom-action.js",
+        "to": "custom-action.js"
+      }
+    ]
   }
 }
