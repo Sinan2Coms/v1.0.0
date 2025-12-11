@@ -37,7 +37,7 @@ function createWindow() {
   });
 
   const url = isDev
-    ? 'http://localhost:9002' // URL of the Next.js dev server
+    ? 'http://localhost:9003' // URL of the Next.js dev server
     : format({
         pathname: path.join(__dirname, '..', 'dist', 'index.html'),
         protocol: 'file:',
