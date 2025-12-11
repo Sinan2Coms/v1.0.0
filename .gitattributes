@@ -1,0 +1,5 @@
+# Tell Git to track .exe files using Git LFS
+*.exe filter=lfs diff=lfs merge=lfs -text
+*.asar filter=lfs diff=lfs merge=lfs -text
+*.node filter=lfs diff=lfs merge=lfs -text
+release/linux-unpacked/coms-desktop filter=lfs diff=lfs merge=lfs -text
