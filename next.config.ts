@@ -35,6 +35,17 @@ const nextConfig: NextConfig = {
     config.externals.push('livekit-server-sdk');
     return config;
   },
+  experimental: {
+    turbo: {
+      rules: {
+        '*.ts': {
+          loaders: ['@swc/core/lib/index.js'],
+          as: '*.js',
+        },
+      },
+      externals: ['livekit-server-sdk'],
+    },
+  },
 };
 
 export default nextConfig;
